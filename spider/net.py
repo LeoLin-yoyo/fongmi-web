@@ -33,9 +33,16 @@ def ensure_http_url(url: str, *, allow_private: bool | None = None) -> str:
             ips = [ipaddress.ip_address(ai[4][0]) for ai in socket.getaddrinfo(host, None)]
         except (socket.gaierror, ValueError) as e:
             raise ValueError(f"域名解析失败: {host}") from e
-    for ip in ips:
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
-            raise ValueError(f"禁止访问内网地址: {host}")
+    blocked = [ip for ip in ips
+               if ip.is_private or ip.is_loopback or ip.is_link_local
+               or ip.is_reserved or ip.is_multicast]
+    if blocked and len(blocked) == len(ips):
+        # 解析结果全部落在私网/保留段：Clash fake-ip 等代理场景本地 DNS 不可信，
+        # 实际连接由代理远端解析；未配置代理时才按 SSRF 拒绝。
+        from spider.proxy_config import get_proxy
+        if get_proxy():
+            return url
+        raise ValueError(f"禁止访问内网地址: {host}")
     return url
 
 

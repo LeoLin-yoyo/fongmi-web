@@ -3,6 +3,14 @@
     <div v-if="!siteKey" class="empty-tip"><n-empty description="请先选择站点" /></div>
 
     <div v-else-if="detail" class="detail-layout fade-in">
+      <div class="detail-crumb">
+        <button class="back-link" @click="$router.back()">
+          <AppIcon name="arrowLeft" :size="15" />
+          返回
+        </button>
+        <span class="crumb-text">{{ siteKey }}<i>/</i>{{ detail.vod_name }}</span>
+      </div>
+
       <div class="player-column">
         <div class="player-sticky">
           <div v-if="currentUrl" class="player-container" @mousemove="onMouseMove" @click="toggleControls">
@@ -155,19 +163,34 @@
         <div class="info-section">
           <div class="title-row">
             <h1>{{ detail.vod_name }}</h1>
-            <button class="change-btn" @click="openSourceSwitch">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-right:3px"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          </div>
+
+          <div class="info-meta">
+            <span v-if="detail.vod_year" class="meta-chip">{{ detail.vod_year }}</span>
+            <span v-if="detail.vod_area" class="meta-chip">{{ detail.vod_area }}</span>
+            <span v-if="detail.vod_type" class="meta-chip">{{ detail.vod_type }}</span>
+            <span v-if="detail.vod_remarks" class="meta-chip gold">{{ detail.vod_remarks }}</span>
+          </div>
+
+          <div class="title-actions">
+            <button class="btn btn-primary btn-sm" :disabled="!flags.length" @click="playFirst">
+              <AppIcon name="play" :size="14" />
+              立即播放
+            </button>
+            <button class="btn btn-ghost btn-sm" @click="openSourceSwitch">
+              <AppIcon name="refresh" :size="14" />
               换源
             </button>
-            <button :class="['fav-btn', { active: isKeep }]" @click="toggleKeep">
-              <span class="fav-text">{{ isKeep ? '♥ 已收藏' : '♡ 收藏' }}</span>
+            <button :class="['btn', 'btn-sm', isKeep ? 'btn-fav-active' : 'btn-ghost']" @click="toggleKeep">
+              <AppIcon name="heart" :size="14" />
+              {{ isKeep ? '已收藏' : '收藏' }}
             </button>
           </div>
 
           <n-modal v-model:show="showSourceModal" title="切换播放源" :mask-closable="true" preset="card" style="max-width:560px">
             <n-input v-model:value="sourceKeyword" placeholder="搜索其他站点的同片资源..." clearable @keyup.enter="doSearchSources" style="margin-bottom:12px" />
             <n-button @click="doSearchSources" :loading="sourcesLoading" size="small" style="margin-bottom:12px">搜索</n-button>
-            <div v-if="sources.length === 0 && !sourcesLoading" style="text-align:center;padding:20px;color:#888">输入关键词搜索其他源</div>
+            <div v-if="sources.length === 0 && !sourcesLoading" style="text-align:center;padding:20px;color:var(--text-3)">输入关键词搜索其他源</div>
             <div v-for="s in sources" :key="s._site_key + s.vod_id" class="source-item" @click="switchToSource(s)">
               <img :src="imgUrl(s.vod_pic, s.vod_name) || defaultPic" class="source-pic" />
               <div class="source-info">
@@ -177,15 +200,10 @@
             </div>
           </n-modal>
 
-          <div class="info-meta">
-            <n-tag v-if="detail.vod_year" size="small">{{ detail.vod_year }}</n-tag>
-            <n-tag v-if="detail.vod_area" size="small">{{ detail.vod_area }}</n-tag>
-            <n-tag v-if="detail.vod_type" size="small">{{ detail.vod_type }}</n-tag>
-          </div>
-          <div v-if="detail.vod_director" class="info-row"><span class="label">导演：</span>{{ detail.vod_director }}</div>
-          <div v-if="detail.vod_actor" class="info-row"><span class="label">主演：</span>{{ detail.vod_actor }}</div>
+          <div v-if="detail.vod_director" class="info-row"><span class="label">导演</span>{{ detail.vod_director }}</div>
+          <div v-if="detail.vod_actor" class="info-row"><span class="label">主演</span>{{ detail.vod_actor }}</div>
           <div v-if="plainContent" class="info-desc">
-            <n-ellipsis :line-clamp="3" :tooltip="false">{{ plainContent }}</n-ellipsis>
+            <n-ellipsis :line-clamp="4" :tooltip="false">{{ plainContent }}</n-ellipsis>
           </div>
         </div>
       </div>
@@ -227,10 +245,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NTag, NTabs, NTabPane, NEllipsis, NEmpty, NSkeleton, NModal, NInput, NButton } from 'naive-ui'
+import { NTabs, NTabPane, NEllipsis, NEmpty, NSkeleton, NModal, NInput, NButton } from 'naive-ui'
 import { imgUrl } from '@/api/img'
 import { usePlayer } from '@/composables/usePlayer'
 import { useDanmaku } from '@/composables/useDanmaku'
+import AppIcon from '@/components/AppIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -752,14 +771,45 @@ function throttle(fn: (...args: any[]) => void, delay: number) {
 </script>
 
 <style scoped>
-.detail-page { padding: 20px; max-width: 1500px; margin: 0 auto; }
+.detail-page { padding: 20px var(--gutter) 72px; max-width: var(--container); margin: 0 auto; }
 .detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  grid-template-areas: "player info" "episodes episodes";
-  gap: 20px;
+  grid-template-areas: "crumb crumb" "player info" "episodes episodes";
+  gap: 18px 24px;
   align-items: start;
 }
+
+.detail-crumb {
+  grid-area: crumb;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease);
+}
+.back-link:hover { color: var(--text); }
+.crumb-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.crumb-text i { margin: 0 8px; font-style: normal; opacity: 0.5; }
 
 .player-column { grid-area: player; position: relative; }
 .player-sticky { position: sticky; top: 20px; }
@@ -798,7 +848,7 @@ function throttle(fn: (...args: any[]) => void, delay: number) {
   .player-sticky { position: static; }
   .video-wrapper { max-width: calc(60vh * 16 / 9); }
 }
-.player-container { background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.4); position: relative; }
+.player-container { background: #000; border-radius: var(--r-m); overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,0.45); position: relative; }
 
 .player-top-bar {
   position: absolute; top: 0; left: 0; right: 0; padding: 8px 12px;
@@ -806,13 +856,13 @@ function throttle(fn: (...args: any[]) => void, delay: number) {
   display: flex; gap: 8px; align-items: center; z-index: 20;
 }
 .resolution-tag { font-size: 11px; color: #aaa; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; }
-.speed-tag { font-size: 11px; color: #0ae; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; }
+.speed-tag { font-size: 11px; color: var(--gold); background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; }
 .buffer-tag { font-size: 11px; color: #8f8; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; margin-left: auto; }
 .proxy-toggle {
-  font-size: 10px; color: #0ae; background: rgba(0,0,0,0.5); border: 1px solid rgba(0,170,238,0.4);
+  font-size: 10px; color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.24);
   padding: 1px 8px; border-radius: 8px; cursor: pointer; line-height: 1.6;
 }
-.proxy-toggle:hover { background: rgba(0,170,238,0.2); }
+.proxy-toggle:hover { background: rgba(255,255,255,0.16); }
 .dashboard-toggle { font-size: 10px; color: #aaa; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); padding: 2px 6px; border-radius: 8px; cursor: pointer; line-height: 1.4; position: relative; }
 .dashboard-toggle:hover { border-color: var(--n-primary-color); color: #fff; }
 .dashboard-panel { position: absolute; top: 100%; right: 0; margin-top: 4px; background: rgba(20,20,30,0.95); border-radius: 8px; padding: 8px 12px; min-width: 200px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); z-index: 30; }
@@ -859,7 +909,7 @@ function throttle(fn: (...args: any[]) => void, delay: number) {
 .ctrl-dropdown { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; background: rgba(30,30,40,0.95); border-radius: 8px; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-width: 80px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); z-index: 30; }
 .dropdown-item { background: transparent; border: none; color: #bbb; padding: 4px 12px; cursor: pointer; font-size: 12px; border-radius: 4px; white-space: nowrap; }
 .dropdown-item:hover { background: rgba(255,255,255,0.1); color: #fff; }
-.dropdown-item.active { color: var(--n-primary-color); background: rgba(0,170,238,0.15); }
+.dropdown-item.active { color: #fff; background: rgba(255,255,255,0.14); }
 
 .current-ep { text-align: center; padding: 6px; font-size: 13px; color: #888; }
 
@@ -875,41 +925,109 @@ function throttle(fn: (...args: any[]) => void, delay: number) {
 .auto-next-btn:hover { opacity: 0.9; }
 .auto-next-cancel { display: block; margin: 4px auto 0; background: transparent; border: none; color: #888; cursor: pointer; font-size: 11px; }
 
-.player-placeholder { position: relative; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+.player-placeholder { position: relative; aspect-ratio: 16/9; border-radius: var(--r-m); overflow: hidden; cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
 .placeholder-bg { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.3); }
 .placeholder-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .play-big { width: 64px; height: 64px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #333; padding-left: 6px; transition: transform 0.2s; }
 .player-placeholder:hover .play-big { transform: scale(1.1); }
 .placeholder-overlay p { color: #ccc; font-size: 13px; }
 
-.info-section { background: var(--n-card-color); border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-.title-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
-.title-row h1 { flex: 1; font-size: 22px; margin: 0; }
-.change-btn { flex-shrink: 0; display: flex; align-items: center; gap: 2px; padding: 6px 12px; border: 1px solid var(--n-border-color); border-radius: 20px; background: transparent; cursor: pointer; transition: all 0.2s; font-size: 12px; color: #ccc; }
-.change-btn:hover { border-color: #0ae; color: #0ae; }
+.info-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  padding: clamp(18px, 2vw, 26px);
+  margin-bottom: 16px;
+}
+.title-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.title-row h1 {
+  flex: 1;
+  margin: 0;
+  font-size: clamp(20px, 1.7vw, 28px);
+  font-weight: 720;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
 
-.source-item { display: flex; gap: 12px; padding: 10px; border-radius: 8px; cursor: pointer; transition: background 0.2s; align-items: center; }
-.source-item:hover { background: rgba(255,255,255,0.05); }
-.source-pic { width: 48px; height: 64px; object-fit: cover; border-radius: 4px; background: #222; }
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: rgba(128, 128, 128, 0.08);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 550;
+}
+.meta-chip.gold {
+  color: var(--gold);
+  border-color: rgba(255, 204, 77, 0.24);
+  background: rgba(255, 204, 77, 0.08);
+}
+
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0 18px;
+}
+
+.btn-fav-active {
+  background: rgba(255, 90, 78, 0.14);
+  border-color: rgba(255, 90, 78, 0.32);
+  color: var(--brand);
+}
+.btn-fav-active:hover { background: rgba(255, 90, 78, 0.2); }
+
+.source-item { display: flex; gap: 12px; padding: 10px; border-radius: 10px; cursor: pointer; transition: background 0.2s; align-items: center; }
+.source-item:hover { background: rgba(128, 128, 128, 0.1); }
+.source-pic { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
 .source-info { flex: 1; min-width: 0; }
-.source-name { font-size: 14px; color: #eee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.source-site { font-size: 12px; color: #888; margin-top: 2px; }
+.source-name { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-site { font-size: 12px; color: var(--text-3); margin-top: 2px; }
 
-.fav-btn { flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 6px 12px; border: 1px solid var(--n-border-color); border-radius: 20px; background: transparent; cursor: pointer; transition: all 0.2s; font-size: 12px; }
-.fav-btn:hover { border-color: #f5222d; color: #f5222d; }
-.fav-btn.active { border-color: #f5222d; background: rgba(245,34,45,0.1); color: #f5222d; }
-.fav-text { white-space: nowrap; }
+.info-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.info-row {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-2);
+  margin-bottom: 4px;
+}
+.info-row .label {
+  flex: 0 0 34px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding-top: 1px;
+}
+.info-desc { font-size: 13px; color: var(--text-3); line-height: 1.7; margin-top: 12px; }
 
-.info-meta { display: flex; gap: 6px; margin-bottom: 12px; }
-.info-row { font-size: 14px; color: #aaa; margin-bottom: 6px; }
-.info-row .label { color: #666; }
-.info-desc { font-size: 13px; color: #aaa; line-height: 1.6; margin-top: 8px; }
-
-.play-section { background: var(--n-card-color); border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-.episode-grid { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
-.ep-btn { padding: 6px 14px; border: 1px solid var(--n-border-color); border-radius: 6px; background: transparent; cursor: pointer; font-size: 12px; transition: all 0.2s; color: #ccc; }
-.ep-btn:hover { border-color: var(--n-primary-color); color: var(--n-primary-color); }
-.ep-btn.active { background: var(--n-primary-color); border-color: var(--n-primary-color); color: #fff; }
+.play-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  padding: clamp(14px, 1.6vw, 22px);
+}
+.episode-grid { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 4px; }
+.ep-btn {
+  min-width: 64px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: rgba(128, 128, 128, 0.08);
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--text-2);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.ep-btn:hover { border-color: var(--line-strong); color: var(--text); }
+.ep-btn.active { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
 
 .empty-tip { display: flex; justify-content: center; padding: 60px 0; }
 .loading-fullscreen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 16px; }

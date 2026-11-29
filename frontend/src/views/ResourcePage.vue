@@ -1,17 +1,25 @@
 <template>
-  <div class="res-page">
+  <div class="res-page container page">
     <BackTop />
-    <div class="page-header">
-      <n-button size="small" quaternary @click="$router.back()">
-        <template #icon><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></template>
-        返回
-      </n-button>
-      <h2>资源详情</h2>
-    </div>
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">资源</div>
+        <h1 class="page-title">资源详情</h1>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost btn-sm" @click="$router.back()">
+          <AppIcon name="arrowLeft" :size="15" />
+          返回
+        </button>
+      </div>
+    </header>
 
     <div v-if="loading" class="loading-area"><n-spin size="large" /></div>
 
-    <n-empty v-else-if="!entry" description="资源不存在或已失效" />
+    <div v-else-if="!entry" class="empty-block">
+      <AppIcon name="film" :size="38" />
+      <div class="empty-title">资源不存在或已失效</div>
+    </div>
 
     <div v-else class="res-card">
       <div class="res-main">
@@ -33,15 +41,15 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useMessage, NButton, NSpin, NEmpty, NAlert } from 'naive-ui'
+import { useRoute } from 'vue-router'
+import { useMessage, NButton, NSpin, NAlert } from 'naive-ui'
 import { resourceAPI, type ResourceEntry } from '@/api/resources'
 import { downloadAPI } from '@/api/downloads'
 import { formatSize } from '@/utils/format'
 import BackTop from '@/components/BackTop.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const route = useRoute()
-const router = useRouter()
 const message = useMessage()
 
 const entry = ref<ResourceEntry | null>(null)
@@ -117,16 +125,27 @@ onMounted(load)
 </script>
 
 <style scoped>
-.res-page { padding: 20px; max-width: 900px; margin: 0 auto; min-height: 100vh; }
-.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.page-header h2 { margin: 0; font-size: 18px; }
+.res-page { max-width: 900px; }
 .loading-area { display: flex; justify-content: center; padding: 80px 0; }
-.res-card { border: 1px solid rgba(128,128,128,0.15); border-radius: 12px; padding: 24px; background: var(--n-card-color); }
-.res-main { margin-bottom: 20px; }
-.res-badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(0,170,238,0.15); color: var(--n-primary-color); margin-bottom: 10px; }
-.res-name { font-size: 18px; font-weight: 600; line-height: 1.4; word-break: break-all; }
-.res-meta { display: flex; gap: 14px; font-size: 13px; color: #888; margin-top: 8px; }
-.res-site { color: #666; }
+.res-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  padding: clamp(20px, 2.6vw, 32px);
+  background: var(--surface);
+}
+.res-main { margin-bottom: 22px; }
+.res-badge {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(128, 128, 128, 0.14);
+  color: var(--text-2);
+  margin-bottom: 12px;
+}
+.res-name { font-size: clamp(18px, 2vw, 22px); font-weight: 700; line-height: 1.4; word-break: break-all; }
+.res-meta { display: flex; gap: 14px; font-size: 13px; color: var(--text-3); margin-top: 10px; }
+.res-site { color: var(--text-3); }
 .res-actions { display: flex; gap: 12px; }
 .res-notice { margin-top: 16px; }
 </style>

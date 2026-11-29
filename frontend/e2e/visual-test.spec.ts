@@ -14,12 +14,12 @@ test.describe('FongMi TV Web 前端视觉测试', () => {
     }
   })
 
-  test('导航栏-5个Tab', async ({ page }) => {
+  test('导航栏-9个Tab', async ({ page }) => {
     await page.goto('/')
     const navLinks = page.locator('.nav-links a')
-    await expect(navLinks).toHaveCount(5)
+    await expect(navLinks).toHaveCount(9)
     const texts = await navLinks.allTextContents()
-    expect(texts.map(t => t.trim())).toEqual(['首页', '直播', '本地', '我的', '设置'])
+    expect(texts.map(t => t.trim())).toEqual(['首页', '直播', '网盘', '抖音', 'TG', '下载', '本地', '我的', '设置'])
   })
 
   test('导航栏-全局搜索框', async ({ page }) => {

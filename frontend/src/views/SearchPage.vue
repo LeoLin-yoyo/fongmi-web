@@ -1,37 +1,43 @@
 <template>
-  <div class="search-page">
-    <div class="search-header">
+  <div class="search-page container page">
+    <header class="search-head">
+      <div class="eyebrow">搜索</div>
+      <h1 class="page-title">找点想看的</h1>
+      <p class="page-sub">输入片名、演员或关键词，一次搜索聚合全部站点</p>
+    </header>
+
+    <div class="search-bar">
       <n-input
         v-model:value="keyword"
-        placeholder="输入关键词搜索..."
+        placeholder="搜索片名、演员、关键词…"
         class="search-input"
+        size="large"
         round
         autofocus
         clearable
         @keyup.enter="doSearch"
       >
         <template #prefix>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-          </svg>
+          <AppIcon name="search" :size="18" />
         </template>
       </n-input>
+      <button class="btn btn-primary search-submit" @click="doSearch">搜索</button>
+    </div>
 
-      <div v-if="!searched" class="search-hints">
-        <div v-if="searchHistory.length" class="hint-section">
-          <div class="hint-header">
-            <span>搜索历史</span>
-            <button class="hint-clear" @click="clearHistory">清空</button>
-          </div>
-          <div class="hint-tags">
-            <button v-for="h in searchHistory" :key="h" class="hint-tag" @click="clickHistory(h)">{{ h }}</button>
-          </div>
+    <div v-if="!searched" class="search-hints">
+      <div v-if="searchHistory.length" class="hint-section">
+        <div class="hint-header">
+          <span>搜索历史</span>
+          <button class="hint-clear" @click="clearHistory">清空</button>
         </div>
-        <div class="hint-section">
-          <div class="hint-header"><span>热搜推荐</span></div>
-          <div class="hint-tags">
-            <button v-for="h in hotSearches" :key="h" class="hint-tag hot" @click="clickHistory(h)">{{ h }}</button>
-          </div>
+        <div class="chip-row">
+          <button v-for="h in searchHistory" :key="h" class="chip" @click="clickHistory(h)">{{ h }}</button>
+        </div>
+      </div>
+      <div class="hint-section">
+        <div class="hint-header"><span>热门搜索</span></div>
+        <div class="chip-row">
+          <button v-for="h in hotSearches" :key="h" class="chip" @click="clickHistory(h)">{{ h }}</button>
         </div>
       </div>
     </div>
@@ -41,97 +47,103 @@
     </div>
 
     <template v-else-if="searched && hasData">
-      <div class="search-toolbar">
-        <div class="filter-group">
-          <n-select v-model:value="filterType" :options="typeOptions" placeholder="类型" clearable style="width:100px" size="small" />
-          <n-input v-model:value="filterYear" placeholder="年份" style="width:80px" size="small" clearable />
-          <n-select v-model:value="filterArea" :options="areaOptions" placeholder="地区" clearable style="width:100px" size="small" />
-          <n-select v-model:value="sortBy" :options="sortOptions" placeholder="排序" style="width:100px" size="small" />
-          <n-button-group size="small">
-            <n-button :type="viewMode === 'merged' ? 'primary' : 'default'" @click="viewMode = 'merged'">合并</n-button>
-            <n-button :type="viewMode === 'expanded' ? 'primary' : 'default'" @click="viewMode = 'expanded'">展开</n-button>
-          </n-button-group>
+      <div class="result-head">
+        <div class="chip-row site-tabs">
+          <button :class="['chip', { active: activeTab === '__all__' }]" @click="activeTab = '__all__'">
+            全部
+            <span class="chip-count">{{ filteredResults.length }}</span>
+          </button>
+          <button
+            v-for="(info, sKey) in visibleSites"
+            :key="sKey"
+            :class="['chip', { active: activeTab === sKey }]"
+            @click="activeTab = sKey"
+          >
+            {{ info.name }}
+            <span class="chip-count">{{ info.results.length }}</span>
+          </button>
         </div>
-        <div class="result-count">共 {{ activeTab === '__all__' ? (viewMode === 'merged' ? mergedGroups.length : filteredResults.length) : (perSite[activeTab]?.results.length || 0) }} 个结果</div>
+
+        <div class="filter-bar">
+          <n-select v-model:value="filterType" :options="typeOptions" placeholder="类型" clearable size="small" class="filter-select" />
+          <n-input v-model:value="filterYear" placeholder="年份" size="small" clearable class="filter-year" />
+          <n-select v-model:value="filterArea" :options="areaOptions" placeholder="地区" clearable size="small" class="filter-select" />
+          <n-select v-model:value="sortBy" :options="sortOptions" placeholder="排序" size="small" class="filter-select" />
+          <div class="view-toggle">
+            <button :class="['chip', 'chip-sm', { active: viewMode === 'merged' }]" @click="viewMode = 'merged'">合并</button>
+            <button :class="['chip', 'chip-sm', { active: viewMode === 'expanded' }]" @click="viewMode = 'expanded'">展开</button>
+          </div>
+          <span class="result-count">
+            共
+            {{ activeTab === '__all__' ? (viewMode === 'merged' ? mergedGroups.length : filteredResults.length) : (perSite[activeTab]?.results.length || 0) }}
+            个结果
+          </span>
+        </div>
       </div>
 
       <div class="search-layout">
-        <div class="site-tabs">
-          <div class="tab-item" :class="{ active: activeTab === '__all__' }" @click="activeTab = '__all__'">
-            <span class="tab-name">全部</span>
-            <span class="tab-count">{{ filteredResults.length }}</span>
-          </div>
-          <div v-for="(info, sKey) in visibleSites" :key="sKey" class="tab-item" :class="{ active: activeTab === sKey }" @click="activeTab = sKey">
-            <span class="tab-name">{{ info.name }}</span>
-            <span class="tab-count">{{ info.results.length }}</span>
-          </div>
-        </div>
         <div class="tab-content">
           <!-- 全部 tab：合并视图按片名聚合，展开视图平铺 -->
-          <div v-if="activeTab === '__all__' && viewMode === 'merged'" class="results-grid">
-            <div v-for="g in mergedGroups" :key="'grp_' + g.key" class="video-card" @click="goDetail(g.items[0])">
-              <div class="card-cover">
-                <img :src="imgUrl(g.items[0].vod_pic, g.items[0].vod_name) || defaultPic" loading="lazy" />
-                <div v-if="g.items[0].vod_remarks" class="cover-badge">{{ g.items[0].vod_remarks }}</div>
-                <div v-if="g.items.length > 1" class="site-count-badge">{{ g.items.length }}源</div>
-              </div>
-              <div class="card-info">
-                <div class="video-name">{{ g.name }}</div>
-                <div class="video-meta">
-                  <span v-if="g.items[0].vod_year" class="meta-tag">{{ g.items[0].vod_year }}</span>
-                  <span v-if="g.items[0].vod_area" class="meta-tag">{{ g.items[0].vod_area }}</span>
-                </div>
-                <div class="video-site" v-if="g.items.length > 1">{{ g.sites.join(' / ') }}</div>
-                <div class="video-site" v-else-if="g.items[0]._site_name">{{ g.items[0]._site_name }}</div>
-              </div>
-            </div>
+          <div v-if="activeTab === '__all__' && viewMode === 'merged'" class="media-grid">
+            <MediaCard
+              v-for="g in mergedGroups"
+              :key="'grp_' + g.key"
+              :name="g.name"
+              :pic="imgUrl(g.items[0].vod_pic, g.items[0].vod_name)"
+              :remarks="g.items[0].vod_remarks"
+              :year="g.items[0].vod_year"
+              :area="g.items[0].vod_area"
+              :site-name="g.sites.slice(0, 2).join(' / ')"
+              :badge="g.items.length > 1 ? g.items.length + ' 源' : ''"
+              @click="goDetail(g.items[0])"
+            />
           </div>
-          <div v-else-if="activeTab === '__all__'" class="results-grid">
-            <div v-for="v in filteredResults" :key="'all_' + v._site_key + '_' + v.vod_id" class="video-card" @click="goDetail(v)">
-              <div class="card-cover">
-                <img :src="imgUrl(v.vod_pic, v.vod_name) || defaultPic" loading="lazy" />
-                <div v-if="v.vod_remarks" class="cover-badge">{{ v.vod_remarks }}</div>
-              </div>
-              <div class="card-info">
-                <div class="video-name">{{ v.vod_name }}</div>
-                <div class="video-meta">
-                  <span v-if="v.vod_year" class="meta-tag">{{ v.vod_year }}</span>
-                  <span v-if="v.vod_area" class="meta-tag">{{ v.vod_area }}</span>
-                </div>
-                <div class="video-site" v-if="v._site_name">{{ v._site_name }}</div>
-              </div>
-            </div>
+          <div v-else-if="activeTab === '__all__'" class="media-grid">
+            <MediaCard
+              v-for="v in filteredResults"
+              :key="'all_' + v._site_key + '_' + v.vod_id"
+              :name="v.vod_name"
+              :pic="imgUrl(v.vod_pic, v.vod_name)"
+              :remarks="v.vod_remarks"
+              :year="v.vod_year"
+              :area="v.vod_area"
+              :site-name="v._site_name"
+              @click="goDetail(v)"
+            />
           </div>
-          <div v-else class="results-grid">
-            <div v-for="v in (perSite[activeTab]?.results || [])" :key="activeTab + '_' + v.vod_id" class="video-card" @click="goDetail(v)">
-              <div class="card-cover">
-                <img :src="imgUrl(v.vod_pic, v.vod_name) || defaultPic" loading="lazy" />
-                <div v-if="v.vod_remarks" class="cover-badge">{{ v.vod_remarks }}</div>
-              </div>
-              <div class="card-info">
-                <div class="video-name">{{ v.vod_name }}</div>
-                <div class="video-meta">
-                  <span v-if="v.vod_year" class="meta-tag">{{ v.vod_year }}</span>
-                  <span v-if="v.vod_area" class="meta-tag">{{ v.vod_area }}</span>
-                </div>
-                <div class="video-site" v-if="v._site_name">{{ v._site_name }}</div>
-              </div>
-            </div>
+          <div v-else class="media-grid">
+            <MediaCard
+              v-for="v in (perSite[activeTab]?.results || [])"
+              :key="activeTab + '_' + v.vod_id"
+              :name="v.vod_name"
+              :pic="imgUrl(v.vod_pic, v.vod_name)"
+              :remarks="v.vod_remarks"
+              :year="v.vod_year"
+              :area="v.vod_area"
+              :site-name="v._site_name"
+              @click="goDetail(v)"
+            />
           </div>
         </div>
       </div>
     </template>
 
-    <div v-else-if="searched" class="no-result"><n-empty description="未找到相关结果" /></div>
+    <div v-else-if="searched" class="no-result empty-block">
+      <AppIcon name="search" :size="38" />
+      <div class="empty-title">没有找到「{{ keyword }}」</div>
+      <div class="empty-desc">换个关键词，或减少筛选条件试试</div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NInput, NEmpty, NSpin, NSelect, NButton, NButtonGroup } from 'naive-ui'
+import { NInput, NSpin, NSelect } from 'naive-ui'
 import { imgUrl } from '@/api/img'
 import { openPlayPage } from '@/utils/navigation'
+import MediaCard from '@/components/MediaCard.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -238,8 +250,6 @@ const hotSearches = computed(() => {
   return [...new Set([...HOT_SEARCHES, ...searchHistory.value])].slice(0, 8)
 })
 
-const defaultPic = imgUrl('')
-
 function loadHistory() {
   try {
     const saved = localStorage.getItem(HISTORY_KEY)
@@ -302,43 +312,137 @@ function goDetail(v: any) {
 </script>
 
 <style scoped>
-.search-page { padding: 20px; max-width: 1600px; margin: 0 auto; }
-.search-input { margin-bottom: 12px; max-width: 600px; }
-.loading-area { display: flex; justify-content: center; padding: 60px 0; }
+.search-head {
+  margin-bottom: 22px;
+}
 
-.search-hints { margin-bottom: 20px; }
-.hint-section { margin-bottom: 16px; }
-.hint-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; color: #888; }
-.hint-clear { background: none; border: none; color: var(--n-primary-color); cursor: pointer; font-size: 12px; }
-.hint-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.hint-tag { padding: 6px 14px; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; background: transparent; cursor: pointer; font-size: 12px; color: #aaa; transition: all 0.2s; }
-.hint-tag:hover { border-color: var(--n-primary-color); color: #fff; }
-.hint-tag.hot { color: #ff6b6b; border-color: rgba(255,107,107,0.3); }
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 760px;
+  margin-bottom: 28px;
+}
 
-.search-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.filter-group { display: flex; gap: 8px; align-items: center; }
-.result-count { font-size: 13px; color: #888; margin-left: auto; }
+.search-input {
+  flex: 1;
+}
 
-.search-layout { display: flex; gap: 16px; min-height: 60vh; }
-.site-tabs { width: 140px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 76px; align-self: flex-start; max-height: calc(100vh - 100px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.tab-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s; font-size: 13px; color: #888; background: transparent; }
-.tab-item:hover { background: rgba(255,255,255,0.05); color: #ccc; }
-.tab-item.active { background: rgba(64,128,255,0.15); color: #4098ff; font-weight: 600; }
-.tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.tab-count { font-size: 11px; background: rgba(255,255,255,0.08); border-radius: 10px; padding: 1px 7px; margin-left: 8px; flex-shrink: 0; }
-.tab-content { flex: 1; min-width: 0; }
-.results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
-.no-result { padding: 60px 0; display: flex; justify-content: center; }
+.search-submit {
+  flex: 0 0 auto;
+  height: 40px;
+}
 
-.video-card { border-radius: 12px; overflow: hidden; background: var(--n-card-color); cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-.video-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
-.card-cover { position: relative; aspect-ratio: 2/3; background: #1a1a2e; }
-.card-cover img { width: 100%; height: 100%; object-fit: cover; }
-.cover-badge { position: absolute; top: 8px; right: 8px; background: rgba(255,80,80,0.9); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
-.site-count-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,170,238,0.9); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
-.card-info { padding: 10px 12px; }
-.video-name { font-size: 13px; font-weight: 500; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
-.video-meta { display: flex; gap: 4px; margin-top: 2px; }
-.meta-tag { font-size: 10px; color: #888; background: var(--n-divider-color); padding: 1px 6px; border-radius: 3px; }
-.video-site { font-size: 11px; color: #888; margin-top: 2px; }
+.search-hints {
+  max-width: 760px;
+}
+
+.hint-section {
+  margin-bottom: 22px;
+}
+
+.hint-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.hint-clear {
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+.hint-clear:hover {
+  color: var(--text);
+}
+
+.loading-area {
+  display: flex;
+  justify-content: center;
+  padding: 80px 0;
+}
+
+.result-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.site-tabs {
+  padding-bottom: 2px;
+}
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-select {
+  width: 104px;
+}
+.filter-year {
+  width: 88px;
+}
+
+.view-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip-sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.result-count {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.search-layout {
+  min-height: 40vh;
+}
+
+.tab-content {
+  min-width: 0;
+}
+
+.no-result {
+  padding-top: 60px;
+}
+
+@media (max-width: 899px) {
+  .search-bar {
+    max-width: none;
+  }
+  .search-submit {
+    height: 40px;
+    padding: 0 16px;
+  }
+  .filter-bar {
+    gap: 6px;
+  }
+  .filter-select {
+    width: calc(50% - 3px);
+  }
+  .filter-year {
+    width: calc(50% - 3px);
+  }
+  .result-count {
+    width: 100%;
+    margin-left: 0;
+  }
+}
 </style>

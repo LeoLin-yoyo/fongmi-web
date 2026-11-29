@@ -1,40 +1,44 @@
 <template>
-  <div class="dl-page">
+  <div class="dl-page container page">
     <BackTop />
-    <div class="page-header">
-      <h2>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-4px;margin-right:6px">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
-        </svg>
-        下载任务
-      </h2>
-      <n-button size="small" :loading="loading" @click="load">刷新</n-button>
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">下载</div>
+        <h1 class="page-title">下载任务</h1>
+        <p class="page-sub">直链与网盘文件统一管理，支持断点续传</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost btn-sm" :disabled="loading" @click="load">
+          <AppIcon name="refresh" :size="14" />
+          {{ loading ? '刷新中…' : '刷新' }}
+        </button>
+      </div>
+    </header>
+
+    <div class="tool-card">
+      <div class="dir-bar">
+        <span class="dir-label">下载目录</span>
+        <n-input v-model:value="downloadDir" size="small" placeholder="绝对路径，例如 D:\Downloads" class="dir-input" />
+        <button class="btn btn-ghost btn-sm" :disabled="savingDir" @click="saveDir">保存</button>
+      </div>
+
+      <div class="add-bar">
+        <n-input
+          v-model:value="newUrl"
+          size="small"
+          placeholder="粘贴直链 URL 添加下载任务…"
+          class="add-input"
+          @keyup.enter="addTask"
+        />
+        <n-input v-model:value="newName" size="small" placeholder="文件名（可选）" class="name-input" />
+        <button class="btn btn-primary btn-sm" :disabled="!newUrl.trim() || adding" @click="addTask">添加</button>
+      </div>
     </div>
 
-    <div class="dir-bar">
-      <span class="dir-label">下载目录</span>
-      <n-input v-model:value="downloadDir" size="small" placeholder="绝对路径，例如 D:\Downloads" class="dir-input" />
-      <n-button size="small" type="primary" :loading="savingDir" @click="saveDir">保存</n-button>
-    </div>
-
-    <div class="add-bar">
-      <n-input
-        v-model:value="newUrl"
-        size="small"
-        placeholder="粘贴直链 URL 添加下载任务…"
-        class="add-input"
-        @keyup.enter="addTask"
-      />
-      <n-input v-model:value="newName" size="small" placeholder="文件名（可选）" class="name-input" />
-      <n-button size="small" type="primary" :loading="adding" :disabled="!newUrl.trim()" @click="addTask">添加</n-button>
-    </div>
-
-    <div v-if="tasks.length === 0" class="empty">
-      <n-empty description="暂无下载任务">
-        <template #extra>
-          <span class="hint">在「网盘解析」页点下载，或在此粘贴直链</span>
-        </template>
-      </n-empty>
+    <div v-if="tasks.length === 0" class="empty-block">
+      <AppIcon name="download" :size="38" />
+      <div class="empty-title">暂无下载任务</div>
+      <div class="empty-desc">在「网盘解析」页点下载，或在上方粘贴直链</div>
     </div>
 
     <div v-else class="task-list">
@@ -42,7 +46,7 @@
         <div class="task-head">
           <span class="src-badge" :class="'src-' + t.source">{{ sourceLabel(t.source) }}</span>
           <span class="task-name" :title="t.name">{{ t.name || '未命名' }}</span>
-          <n-tag size="small" :type="statusType(t.status)">{{ statusLabel(t.status) }}</n-tag>
+          <span class="status-chip" :class="'st-' + t.status">{{ statusLabel(t.status) }}</span>
         </div>
 
         <div class="progress-row">
@@ -74,10 +78,11 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { useMessage, NButton, NInput, NProgress, NTag, NEmpty } from 'naive-ui'
+import { useMessage, NButton, NInput, NProgress } from 'naive-ui'
 import { downloadAPI, type DownloadTask } from '@/api/downloads'
 import { formatSize } from '@/utils/format'
 import BackTop from '@/components/BackTop.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const message = useMessage()
 const tasks = ref<DownloadTask[]>([])
@@ -95,13 +100,6 @@ const STATUS: Record<string, string> = {
 }
 
 function statusLabel(s: string) { return STATUS[s] || s }
-function statusType(s: string) {
-  if (s === 'success') return 'success'
-  if (s === 'failed') return 'error'
-  if (s === 'running') return 'info'
-  if (s === 'paused' || s === 'interrupted') return 'warning'
-  return 'default'
-}
 function sourceLabel(s: string) {
   return { tg: 'TG', pan: '网盘', url: '直链' }[s] || s
 }
@@ -198,30 +196,61 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.dl-page { padding: 20px; max-width: 1100px; margin: 0 auto; min-height: 100vh; }
-.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.page-header h2 { margin: 0; font-size: 20px; flex: 1; }
-.dir-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-.dir-label { font-size: 13px; color: #888; flex-shrink: 0; }
+.dl-page { max-width: 1100px; }
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(14px, 1.8vw, 20px);
+  margin-bottom: 22px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.dir-bar { display: flex; align-items: center; gap: 10px; }
+.dir-label { font-size: 12.5px; color: var(--text-3); flex-shrink: 0; width: 56px; }
 .dir-input { flex: 1; max-width: 520px; }
-.add-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.add-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .add-input { flex: 1; max-width: 460px; }
 .name-input { max-width: 220px; }
-.empty { padding: 60px 0; }
-.hint { font-size: 13px; color: #888; }
-.task-list { display: flex; flex-direction: column; gap: 12px; }
-.task-card { border: 1px solid rgba(128,128,128,0.15); border-radius: 10px; padding: 14px 16px; background: var(--n-card-color); }
+
+.task-list { display: flex; flex-direction: column; gap: 10px; }
+.task-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  padding: 14px 16px;
+  background: var(--surface);
+}
 .task-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.src-badge { font-size: 11px; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; background: rgba(128,128,128,0.15); color: #aaa; }
-.src-badge.src-tg { background: rgba(42,171,238,0.18); color: #2aabee; }
-.src-badge.src-pan { background: rgba(0,170,238,0.15); color: var(--n-primary-color); }
-.task-name { flex: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src-badge { font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill); flex-shrink: 0; background: rgba(128, 128, 128, 0.15); color: var(--text-2); }
+.src-badge.src-tg { background: rgba(42, 171, 238, 0.16); color: #2aabee; }
+.src-badge.src-pan { background: rgba(128, 128, 128, 0.15); color: var(--text); }
+.task-name { flex: 1; font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-chip {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: rgba(128, 128, 128, 0.14);
+  color: var(--text-2);
+}
+.status-chip.st-success { color: var(--ok); background: rgba(48, 209, 88, 0.12); }
+.status-chip.st-failed { color: #e88080; background: rgba(255, 69, 58, 0.12); }
+.status-chip.st-running { color: var(--gold); background: rgba(255, 204, 77, 0.12); }
 .progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .progress-row :deep(.n-progress) { flex: 1; }
-.progress-text { font-size: 12px; color: #888; flex-shrink: 0; min-width: 120px; text-align: right; }
-.task-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #888; margin-bottom: 10px; }
+.progress-text { font-size: 12px; color: var(--text-3); flex-shrink: 0; min-width: 120px; text-align: right; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-3); margin-bottom: 10px; }
 .task-meta .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .task-meta .err { color: #e88080; }
-.speed { color: var(--n-primary-color); }
+.speed { color: var(--text-2); }
 .task-actions { display: flex; gap: 8px; }
+
+@media (max-width: 899px) {
+  .dir-bar { flex-wrap: wrap; }
+  .dir-label { width: auto; }
+  .dir-input { max-width: none; }
+  .add-input, .name-input { max-width: none; width: 100%; }
+  .progress-text { min-width: 0; }
+}
 </style>

@@ -1,18 +1,22 @@
 <template>
-  <div class="local-page">
+  <div class="local-page container page">
     <BackTop />
-    <div v-if="!embedded" class="page-header">
-      <h2>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-4px;margin-right:6px">
-          <rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polygon points="10 11 16 14.5 10 18 10 11"/>
-        </svg>
-        本地片库
-      </h2>
-      <n-button size="small" :type="selectMode ? 'error' : 'default'" @click="toggleSelectMode">
-        {{ selectMode ? '完成' : '管理' }}
-      </n-button>
-      <n-button size="small" :loading="scanBusy || scanning" @click="triggerScan">扫描</n-button>
-    </div>
+    <header v-if="!embedded" class="page-head">
+      <div>
+        <div class="eyebrow">本地</div>
+        <h1 class="page-title">本地片库</h1>
+        <p class="page-sub">扫描本地目录，像流媒体一样浏览自己的收藏</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost btn-sm" :class="{ 'btn-danger': selectMode }" @click="toggleSelectMode">
+          {{ selectMode ? '完成' : '管理' }}
+        </button>
+        <button class="btn btn-ghost btn-sm" :disabled="scanBusy || scanning" @click="triggerScan">
+          <AppIcon name="refresh" :size="14" />
+          {{ scanBusy || scanning ? '扫描中…' : '扫描' }}
+        </button>
+      </div>
+    </header>
 
     <div class="toolbar">
       <n-input
@@ -23,7 +27,7 @@
         class="search-input"
       >
         <template #prefix>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <AppIcon name="search" :size="15" />
         </template>
       </n-input>
       <n-select v-model:value="sort" class="sort-select" :options="sortOptions" />
@@ -133,8 +137,9 @@ import { openPlayPage } from '@/utils/navigation'
 import { isMobileDevice } from '@/utils/device'
 import { formatDuration, formatSize } from '@/utils/format'
 import BackTop from '@/components/BackTop.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
-const props = defineProps<{ embedded?: boolean }>()
+defineProps<{ embedded?: boolean }>()
 
 const message = useMessage()
 
@@ -406,51 +411,63 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.local-page { padding: 20px; max-width: 1600px; margin: 0 auto; min-height: 100vh; }
-.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.page-header h2 { margin: 0; font-size: 20px; flex: 1; }
+.local-page { max-width: var(--container); }
+.btn-danger {
+  color: var(--brand);
+  border-color: rgba(255, 90, 78, 0.32);
+  background: rgba(255, 90, 78, 0.1);
+}
 .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .search-input { flex: 1; min-width: 220px; max-width: 460px; }
 .sort-select { width: 140px; }
 .order-select { width: 140px; }
-.chip-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.chip { flex-shrink: 0; padding: 6px 16px; border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; background: rgba(255,255,255,0.06); color: #ccc; font-size: 13px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
-.chip:hover { border-color: var(--n-primary-color); color: #fff; background: rgba(0,170,238,0.1); }
-.chip.active { background: var(--n-primary-color); border-color: var(--n-primary-color); color: #fff; font-weight: 600; }
+.chip-row { margin-bottom: 14px; }
 .chip-group { border-style: dashed; }
-.list-meta { font-size: 13px; color: var(--n-text-color-3); padding: 2px 2px 10px; }
+.list-meta { font-size: 12.5px; color: var(--text-3); padding: 2px 2px 12px; }
 .scan-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .scan-progress .n-progress { flex: 1; }
-.scan-progress span { font-size: 13px; color: var(--n-text-color-3); white-space: nowrap; }
-.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
-.video-card { position: relative; border-radius: 12px; overflow: hidden; background: var(--n-card-color); cursor: pointer; transition: all 0.25s; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-.video-card:hover { transform: translateY(-3px); border-color: var(--n-primary-color); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
-.video-card.is-selected { outline: 2px solid var(--n-primary-color); outline-offset: -2px; }
-.card-cover { position: relative; aspect-ratio: 16/9; overflow: hidden; background: var(--n-base-color); }
-.card-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
-.video-card:hover .card-cover img { transform: scale(1.05); }
-.duration-badge { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,0.72); color: #fff; font-size: 12px; font-weight: 600; }
-.card-ext { position: absolute; top: 8px; right: 8px; z-index: 3; width: 26px; height: 26px; border: none; border-radius: 7px; background: rgba(0,0,0,0.55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.85; transition: opacity 0.2s, background 0.2s; }
-.card-ext:hover { background: var(--n-primary-color); opacity: 1; }
+.scan-progress span { font-size: 13px; color: var(--text-3); white-space: nowrap; }
+.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px 14px; }
+.video-card {
+  position: relative;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: transform var(--t-med) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.video-card:hover { transform: translateY(-3px); border-color: var(--line-strong); }
+.video-card.is-selected { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.card-cover { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #000; }
+.card-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s var(--ease); }
+.video-card:hover .card-cover img { transform: scale(1.04); }
+.duration-badge { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px); color: #fff; font-size: 11.5px; font-weight: 600; }
+.card-ext { position: absolute; top: 8px; right: 8px; z-index: 3; width: 28px; height: 28px; border: none; border-radius: 8px; background: rgba(0,0,0,0.55); backdrop-filter: blur(6px); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.85; transition: opacity 0.2s, background 0.2s; }
+.card-ext:hover { background: rgba(255,255,255,0.9); color: #0a0a0c; opacity: 1; }
 .card-ext:disabled { opacity: 0.4; cursor: wait; }
 .card-ext svg { width: 15px; height: 15px; }
-.card-info { padding: 10px 12px; }
-.video-name { font-size: 14px; font-weight: 500; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px; }
+.card-info { padding: 10px 12px 12px; }
+.video-name { font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 7px; color: var(--text); }
 .video-meta { display: flex; gap: 5px; flex-wrap: wrap; }
-.tag { padding: 2px 7px; border-radius: 5px; font-size: 11px; background: var(--n-divider-color); color: var(--n-text-color-3); font-weight: 500; }
+.tag { padding: 2px 7px; border-radius: 5px; font-size: 10.5px; background: rgba(128,128,128,0.14); color: var(--text-3); font-weight: 550; }
 .tag-res { color: #a78bfa; background: rgba(139, 92, 246, 0.13); }
 .tag-codec { color: #67e8f9; background: rgba(34, 211, 238, 0.1); }
-.empty-state { padding: 60px 0; }
-.hint { font-size: 13px; color: var(--n-text-color-3); }
+.empty-state { padding: 40px 0; }
+.hint { font-size: 13px; color: var(--text-3); }
 .card-check { position: absolute; top: 10px; left: 10px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.75); background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; }
 .card-check svg { width: 15px; height: 15px; fill: #fff; }
-.card-check.checked { background: var(--n-primary-color); border-color: var(--n-primary-color); }
+.card-check.checked { background: var(--text); border-color: var(--text); }
+.card-check.checked svg { fill: var(--bg); }
 .load-more-wrap { display: flex; justify-content: center; padding: 24px 0; }
-.select-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 16px; background: var(--n-card-color); border: 1px solid var(--n-border-color); box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
-.select-count { font-size: 14px; color: var(--n-text-color-3); white-space: nowrap; }
-.select-count b { color: var(--n-primary-color); font-size: 16px; }
+.select-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: var(--r-l); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,0.4); }
+.select-count { font-size: 14px; color: var(--text-2); white-space: nowrap; }
+.select-count b { color: var(--text); font-size: 16px; }
+@media (max-width: 899px) {
+  .select-bar { bottom: calc(var(--bottom-nav-h) + 12px); }
+}
 @media (max-width: 640px) {
-  .video-grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
-  .select-bar { bottom: 12px; padding: 10px 14px; }
+  .video-grid { grid-template-columns: repeat(2, 1fr); gap: 12px 10px; }
+  .select-bar { bottom: calc(var(--bottom-nav-h) + 10px); padding: 10px 14px; }
 }
 </style>

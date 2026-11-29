@@ -10,6 +10,7 @@ import ssl
 import httpx
 
 from spider.net import ensure_http_url
+from spider.proxy_config import get_proxy
 
 
 def _tls_ctx() -> ssl.SSLContext:
@@ -19,10 +20,18 @@ def _tls_ctx() -> ssl.SSLContext:
     return ctx
 
 
-def http_get_sync(url: str, timeout: float = 10, headers: dict | None = None) -> str:
-    """GET 文本内容；SSRF 校验失败或网络错误向上抛出，由调用方按需兜底"""
+def http_get_sync(url: str, timeout: float = 10, headers: dict | None = None,
+                  proxy: str | None = None) -> str:
+    """GET 文本内容；SSRF 校验失败或网络错误向上抛出，由调用方按需兜底。
+
+    默认走设置页配置的代理（data/config.json::proxy）：点播详情/分类/搜索都经这里，
+    直连时大量采集站会被重置（WinError 10054），表现为「列表有数据、点进去详情为空、
+    播放不了」。proxy 显式传空串可强制直连。
+    """
     url = ensure_http_url(url)
-    with httpx.Client(timeout=timeout, follow_redirects=True, verify=_tls_ctx()) as client:
+    proxy = get_proxy() if proxy is None else proxy
+    with httpx.Client(timeout=timeout, follow_redirects=True, verify=_tls_ctx(),
+                      proxy=proxy or None) as client:
         resp = client.get(url, headers=headers)
         resp.raise_for_status()
         return resp.text

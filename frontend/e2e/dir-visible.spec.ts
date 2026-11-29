@@ -17,7 +17,7 @@ test('目录显示/隐藏：设置页开关 → 片库页选项卡增减 → 恢
   const target = dirs[1]
 
   // ── 设置页：隐藏第二个目录 ──
-  await page.goto('/setting')
+  await page.goto('/setting#local')
   const items = page.locator('.dir-item')
   await expect(items.first()).toBeVisible({ timeout: 15000 })
 
@@ -38,7 +38,7 @@ test('目录显示/隐藏：设置页开关 → 片库页选项卡增减 → 恢
     await expect(page.locator('.chip:not(.chip-group)')).toHaveCount(dirs.length - 1)
 
     // ── 设置页：恢复显示 ──
-    await page.goto('/setting')
+    await page.goto('/setting#local')
     await items.nth(1).locator('.n-switch').click()
     await expect.poll(async () => {
       const list = await (await page.request.get('/api/local/dirs')).json()

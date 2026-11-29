@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 from api import config, vod, player, live, history as history_mod, image, system, live_source, metrics, downloads
 from api import resources as resources_api
+from api import agg as agg_api
 from pan import api as pan_api
 from tg import api as tg_api
 from douyin import api as douyin_api
@@ -11,6 +12,7 @@ api_router = APIRouter()
 # Each sub-router includes its own prefix
 api_router.include_router(auth_api.router)
 api_router.include_router(vod.router)
+api_router.include_router(agg_api.router)
 api_router.include_router(player.router)
 api_router.include_router(live.router)
 api_router.include_router(history_mod.router)

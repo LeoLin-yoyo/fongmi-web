@@ -1,60 +1,96 @@
 import { test, expect } from '@playwright/test'
 
-const sc = '.n-layout--absolute-positioned > .n-layout-scroll-container'
+test.describe('管理中心', () => {
+  test('六个模块导航与概览统计', async ({ page }) => {
+    await page.goto('/setting')
+    await expect(page.locator('.page-title')).toHaveText('管理中心', { timeout: 15000 })
 
-test('设置页锚点菜单：点击定位并高亮', async ({ page }) => {
-  await page.goto('/setting')
-  await expect(page.locator('.anchor-bar')).toBeVisible({ timeout: 15000 })
+    const nav = page.locator('.manage-nav-item')
+    await expect(nav).toHaveCount(6)
+    await expect(page.locator('.manage-nav-item.active')).toContainText('概览')
 
-  const chips = page.locator('.anchor-chip')
-  await expect(chips).toHaveCount(6)
-  await expect(chips.first()).toHaveClass(/active/)  // 初始在顶部 → 订阅管理
+    // 概览四张统计卡：点播配置 / 站点 / 聚合源 / 本地视频
+    await expect(page.locator('.overview .stat-card')).toHaveCount(4)
+    // 聚合分类桶（真实目录数据）
+    await expect(page.locator('.bucket-card').first()).toBeVisible({ timeout: 30000 })
+  })
 
-  // 点击「本地视频」→ 容器滚到底、该 chip 高亮
-  await chips.nth(5).click()
-  await expect(chips.nth(5)).toHaveClass(/active/)
-  await expect.poll(async () =>
-    await page.locator(sc).evaluate((el: HTMLElement) => el.scrollTop)
-  ).toBeGreaterThan(200)
+  test('聚合中心：分类桶 + 源目录明细', async ({ page }) => {
+    await page.goto('/setting#aggregation')
+    await expect(page.locator('.manage-nav-item.active')).toContainText('聚合中心')
 
-  // 滚回顶部 → 高亮回到第一个
-  await page.locator(sc).evaluate((el: HTMLElement) => el.scrollTo({ top: 0 }))
-  await expect.poll(async () => await chips.first().getAttribute('class')).toContain('active')
-})
+    await expect(page.locator('.agg-stat').first()).toBeVisible({ timeout: 30000 })
+    await expect(page.locator('.bucket-row').first()).toBeVisible({ timeout: 30000 })
+    // 源目录表格有真实数据行
+    await expect.poll(
+      async () => page.locator('.src-table tbody tr').count(),
+      { timeout: 30000 },
+    ).toBeGreaterThan(0)
+    // 表格首行含来源徽标与可播率
+    await expect(page.locator('.src-table tbody tr').first().locator('.tag')).toBeVisible()
+  })
 
-test('设置页折叠：本地视频默认收起、可展开、状态持久化', async ({ page }) => {
-  await page.goto('/setting')
-  const localCard = page.locator('#sec-local')
-  await expect(localCard).toBeVisible({ timeout: 15000 })
+  test('订阅源：导入表单与配置列表', async ({ page }) => {
+    await page.goto('/setting#sources')
+    await expect(page.locator('.manage-nav-item.active')).toContainText('订阅源')
+    await expect(page.locator('.n-tabs')).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.config-list, .sources .empty-line').first()).toBeVisible({ timeout: 15000 })
+  })
 
-  const toggle = localCard.locator('.card-head button')
-  const body = localCard.locator('.stats-row')
-  await expect(body).toBeHidden()          // 默认收起
-  await expect(toggle).toContainText('展开')
+  test('hash 直达本地视频面板', async ({ page }) => {
+    await page.goto('/setting#local')
+    await expect(page.locator('.manage-nav-item.active')).toContainText('本地视频')
+    await expect(page.locator('.dir-item, .local .empty-line').first()).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.ext-player-section')).toBeVisible()
+  })
 
-  await toggle.click()
-  await expect(body).toBeVisible()
-  await expect(toggle).toContainText('收起')
+  test('导航切换：hash 与高亮同步，播放面板保留两项开关', async ({ page }) => {
+    await page.goto('/setting')
+    await page.locator('.manage-nav-item', { hasText: '播放与代理' }).click()
+    await expect(page).toHaveURL(/#playback/)
+    await expect(page.locator('.manage-nav-item.active')).toContainText('播放与代理')
+    await expect(page.locator('.pref-item')).toHaveCount(2)
+    await expect(page.locator('.pref-item', { hasText: '点播视频' })).toBeVisible()
+    await expect(page.locator('.pref-item', { hasText: '本地视频' })).toBeVisible()
+  })
 
-  // 刷新后仍保持展开
-  await page.reload()
-  await expect(localCard.locator('.stats-row')).toBeVisible({ timeout: 15000 })
+  test('聚合中心：分类桶可新增/编辑/删除，其它不可删除', async ({ page }) => {
+    await page.goto('/setting#aggregation')
+    await expect(page.locator('.bucket-row').first()).toBeVisible({ timeout: 30000 })
 
-  // 还原为默认收起，避免影响真实使用
-  await page.evaluate(() => localStorage.removeItem('fongmi_setting_collapse'))
-})
+    // 「其它」是兜底分类：没有删除按钮
+    const otherRow = page.locator('.bucket-row', { hasText: '其它' })
+    await expect(otherRow).toBeVisible()
+    await expect(otherRow.locator('button', { hasText: '删除' })).toHaveCount(0)
+    await expect(otherRow.locator('.bucket-lock')).toBeVisible()
 
-test('设置页：回到顶部按钮出现并可点击', async ({ page }) => {
-  await page.goto('/setting')
-  await page.locator('.anchor-bar').waitFor({ timeout: 15000 })
-  if (!(await page.locator('#sec-local').isVisible())) {
-    await page.locator('#sec-local .card-head button').click()
-  }
-  await page.locator(sc).evaluate((el: HTMLElement) => el.scrollTo({ top: 2000 }))
-  const backTop = page.locator('.n-back-top')
-  await expect(backTop).toBeVisible({ timeout: 8000 })
-  await backTop.click()
-  await expect.poll(async () =>
-    await page.locator(sc).evaluate((el: HTMLElement) => el.scrollTop), { timeout: 8000 }
-  ).toBeLessThan(50)
+    const name = 'E2E临时分类'
+    const renamed = 'E2E临时分类改'
+    page.on('dialog', (d) => d.accept())
+
+    try {
+      // 新增分类
+      await page.locator('.ps-actions button', { hasText: '新增分类' }).click()
+      await expect(page.locator('.cat-modal')).toBeVisible({ timeout: 10000 })
+      await page.locator('.cat-modal .cat-field input').first().fill(name)
+      await page.locator('.cat-modal textarea').first().fill('E2E测试')
+      await page.locator('.cat-modal .cat-actions button', { hasText: '保存' }).click()
+      await expect(page.locator('.bucket-row', { hasText: name })).toBeVisible({ timeout: 30000 })
+
+      // 编辑改名
+      await page.locator('.bucket-row', { hasText: name }).locator('button', { hasText: '编辑' }).click()
+      await expect(page.locator('.cat-modal')).toBeVisible()
+      await page.locator('.cat-modal .cat-field input').first().fill(renamed)
+      await page.locator('.cat-modal .cat-actions button', { hasText: '保存' }).click()
+      await expect(page.locator('.bucket-row', { hasText: renamed })).toBeVisible({ timeout: 30000 })
+
+      // 删除（内容归入「其它」）
+      await page.locator('.bucket-row', { hasText: renamed }).locator('button', { hasText: '删除' }).click()
+      await expect(page.locator('.bucket-row', { hasText: renamed })).toHaveCount(0, { timeout: 30000 })
+    } finally {
+      // 兜底清理（globalTeardown 还会按快照全量还原分类配置）
+      await page.request.delete(`/api/agg/categories/${encodeURIComponent(name)}`).catch(() => {})
+      await page.request.delete(`/api/agg/categories/${encodeURIComponent(renamed)}`).catch(() => {})
+    }
+  })
 })

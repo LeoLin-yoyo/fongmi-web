@@ -1,18 +1,20 @@
 <template>
-  <div class="tg-page">
+  <div class="tg-page container page">
     <BackTop />
-    <div class="page-header">
-      <h2>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-4px;margin-right:6px">
-          <path d="M21.5 2.5 2 10.5l5 2 2 6 3-4 5 4 4.5-16z"/>
-        </svg>
-        Telegram
-      </h2>
-      <n-tag size="small" :type="loginState === 'logged_in' ? 'success' : loginState === 'busy' ? 'warning' : 'default'">
-        {{ loginLabel }}
-      </n-tag>
-      <n-button size="small" quaternary @click="showSettings = true">设置</n-button>
-    </div>
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Telegram</div>
+        <h1 class="page-title">TG 频道</h1>
+        <p class="page-sub">解析 t.me 链接，在线播放与下载频道文件</p>
+      </div>
+      <div class="head-actions">
+        <span class="status-chip" :class="loginState">{{ loginLabel }}</span>
+        <button class="btn btn-ghost btn-sm" @click="showSettings = true">
+          <AppIcon name="settings" :size="15" />
+          设置
+        </button>
+      </div>
+    </header>
 
     <n-alert v-if="!tdlReady" type="warning" class="tdl-warn">
       <div class="warn-row">
@@ -26,9 +28,11 @@
       <div class="login-title">登录 Telegram</div>
       <p class="login-desc">登录后即可解析 t.me 链接、在线播放与下载频道文件。登录状态跨重启有效。</p>
       <div class="login-actions">
-        <n-button type="primary" :loading="loginStarting" @click="startLogin('qr')">扫码登录</n-button>
-        <n-button :loading="loginStarting" @click="showPhone = true">手机号登录</n-button>
-        <n-button quaternary @click="detectLogin">重新检测</n-button>
+        <button class="btn btn-primary btn-sm" :disabled="loginStarting" @click="startLogin('qr')">
+          {{ loginStarting ? '启动中…' : '扫码登录' }}
+        </button>
+        <button class="btn btn-ghost btn-sm" :disabled="loginStarting" @click="showPhone = true">手机号登录</button>
+        <button class="btn btn-ghost btn-sm" @click="detectLogin">重新检测</button>
       </div>
 
       <div v-if="loginSession.state === 'qr' && qrText" class="qr-box">
@@ -53,22 +57,29 @@
     <!-- 已登录：解析 -->
     <template v-else>
       <div v-if="!session" class="input-state">
-        <n-input
-          v-model:value="inputText"
-          type="textarea"
-          placeholder="粘贴 Telegram 链接（每行一个），例如：https://t.me/channel/123"
-          :autosize="{ minRows: 3, maxRows: 6 }"
-        />
-        <div class="input-row">
-          <n-button type="primary" :loading="previewing" :disabled="!inputText.trim()" @click="doPreview">解析</n-button>
+        <div class="input-card">
+          <n-input
+            v-model:value="inputText"
+            type="textarea"
+            placeholder="粘贴 Telegram 链接（每行一个），例如：https://t.me/channel/123"
+            :autosize="{ minRows: 3, maxRows: 6 }"
+          />
+          <div class="input-row">
+            <button class="btn btn-primary btn-sm" :disabled="!inputText.trim() || previewing" @click="doPreview">
+              {{ previewing ? '解析中…' : '解析' }}
+            </button>
+          </div>
         </div>
       </div>
 
       <template v-else>
         <div class="result-head">
-          <n-button size="small" quaternary @click="backToInput">重新解析</n-button>
+          <button class="btn btn-ghost btn-sm" @click="backToInput">
+            <AppIcon name="arrowLeft" :size="15" />
+            重新解析
+          </button>
           <div class="result-title">共 {{ session.files.length }} 个文件</div>
-          <n-button size="small" quaternary @click="stopSession">关闭会话</n-button>
+          <button class="btn btn-ghost btn-sm" @click="stopSession">关闭会话</button>
         </div>
         <div v-if="session.files.length === 0" class="empty"><n-empty description="未找到文件" /></div>
         <div v-else class="file-list">
@@ -151,10 +162,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useMessage, NButton, NInput, NInputNumber, NTag, NAlert, NModal, NSpace, NEmpty, NSpin } from 'naive-ui'
+import { useMessage, NButton, NInput, NInputNumber, NAlert, NModal, NSpace, NEmpty, NSpin } from 'naive-ui'
 import { tgAPI, type TgFile } from '@/api/tg'
 import { formatSize } from '@/utils/format'
 import BackTop from '@/components/BackTop.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const message = useMessage()
 
@@ -341,41 +353,75 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.tg-page { padding: 20px; max-width: 1100px; margin: 0 auto; min-height: 100vh; }
-.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.page-header h2 { margin: 0; font-size: 20px; flex: 1; }
+.tg-page { max-width: 1100px; }
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: rgba(128, 128, 128, 0.1);
+  color: var(--text-2);
+}
+.status-chip.logged_in { color: var(--ok); border-color: rgba(48, 209, 88, 0.28); background: rgba(48, 209, 88, 0.1); }
+.status-chip.busy { color: var(--gold); border-color: rgba(255, 204, 77, 0.28); background: rgba(255, 204, 77, 0.1); }
 .tdl-warn { margin-bottom: 16px; }
 .warn-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
-.login-card { border: 1px solid rgba(128,128,128,0.15); border-radius: 12px; padding: 24px; background: var(--n-card-color); }
-.login-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
-.login-desc { font-size: 13px; color: #888; margin-bottom: 16px; line-height: 1.6; }
+.login-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  padding: clamp(20px, 2.4vw, 28px);
+  background: var(--surface);
+}
+.login-title { font-size: 17px; font-weight: 650; margin-bottom: 6px; }
+.login-desc { font-size: 13px; color: var(--text-3); margin-bottom: 18px; line-height: 1.6; }
 .login-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .qr-box { margin-top: 20px; text-align: center; }
-.qr-text { font-family: monospace; font-size: 6px; line-height: 6px; white-space: pre; background: #000; color: #fff; padding: 12px; border-radius: 8px; display: inline-block; }
-.qr-hint { font-size: 12px; color: #888; margin-top: 8px; }
+.qr-text { font-family: monospace; font-size: 6px; line-height: 6px; white-space: pre; background: #000; color: #fff; padding: 12px; border-radius: var(--r-m); display: inline-block; }
+.qr-hint { font-size: 12px; color: var(--text-3); margin-top: 8px; }
 .code-box { margin-top: 20px; }
-.code-hint { font-size: 13px; color: #aaa; margin-bottom: 8px; }
+.code-hint { font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
 .code-hint.err { color: #e88080; }
 .code-row { display: flex; gap: 10px; }
 
-.input-state { display: flex; flex-direction: column; gap: 12px; }
+.input-state { max-width: 900px; }
+.input-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
 .input-row { display: flex; gap: 10px; }
-.result-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.result-title { flex: 1; font-size: 14px; color: #aaa; }
+.result-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.result-title { flex: 1; font-size: 14px; color: var(--text-2); }
 .empty { padding: 40px 0; }
 
-.file-list { display: flex; flex-direction: column; gap: 2px; }
-.file-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; transition: background 0.15s; }
-.file-row:hover { background: rgba(128,128,128,0.08); }
-.file-icon { color: #888; display: flex; flex-shrink: 0; }
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.file-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; transition: background 0.15s; }
+.file-row:hover { background: rgba(128, 128, 128, 0.09); }
+.file-icon { color: var(--text-3); display: flex; flex-shrink: 0; }
 .file-main { flex: 1; min-width: 0; }
-.file-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-meta { font-size: 12px; color: #888; display: flex; gap: 12px; margin-top: 2px; }
-.noplay { color: #e0a030; }
+.file-name { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 12px; color: var(--text-3); display: flex; gap: 12px; margin-top: 2px; }
+.noplay { color: var(--gold); }
 .file-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-.set-label { font-size: 13px; color: #999; margin-bottom: 6px; }
+.set-label { font-size: 13px; color: var(--text-3); margin-bottom: 6px; }
 .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.tdl-line { font-size: 13px; color: #aaa; display: flex; align-items: center; gap: 10px; }
+.tdl-line { font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 10px; }
 </style>

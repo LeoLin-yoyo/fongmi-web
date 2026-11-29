@@ -1,251 +1,286 @@
 <template>
-  <div class="home-page">
+  <div class="home-page container page">
     <BackTop />
+
     <div v-if="initLoading" class="init-loading">
       <n-spin size="large" />
-      <p style="margin-top:12px;color:#888">加载中...</p>
+      <p>正在加载站点…</p>
     </div>
 
     <div v-else-if="!hasSite" class="empty-state">
-      <div class="empty-icon">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:#555">
-          <rect x="2" y="7" width="20" height="15" rx="2" ry="2"/>
-          <polygon points="10 11 16 14.5 10 18 10 11"/>
-        </svg>
+      <div class="welcome">
+        <div class="eyebrow">FONGMI TV WEB</div>
+        <h1 class="welcome-title">把订阅放进来，<br />大屏小屏都能看</h1>
+        <p class="welcome-desc">
+          导入 FongMi 订阅链接，站点与直播源原样搬进浏览器。无需安装 App，一个地址全家设备共用。
+        </p>
+        <div class="welcome-actions">
+          <button class="btn btn-primary" @click="showGuide = true">
+            快速开始
+            <AppIcon name="arrowRight" :size="16" />
+          </button>
+          <button class="btn btn-ghost" @click="$router.push('/setting')">前往设置手动导入</button>
+        </div>
+        <div class="welcome-points">
+          <span>点播聚合</span><i></i><span>IPTV 直播</span><i></i><span>本地媒体库</span>
+        </div>
       </div>
-      <h2>欢迎来到 FongMi TV</h2>
-      <p>请先导入您的订阅配置即可开始观看</p>
-      <n-button type="primary" size="large" round @click="showGuide = true">
-        快速开始（三步导入）
-      </n-button>
-      <n-button quaternary style="margin-top:12px" @click="$router.push('/setting')">
-        前往设置手动导入
-      </n-button>
 
-      <n-modal v-model:show="showGuide" title="快速开始" preset="card" style="max-width:480px">
+      <n-modal v-model:show="showGuide" preset="card" class="guide-modal" title="三步开始观看">
         <div class="guide-steps">
           <div class="guide-step">
             <div class="step-num">1</div>
             <div class="step-content">
-              <div class="step-title">一键导入示例源</div>
-              <div class="step-desc">点击下方按钮，自动加载公开测试订阅源</div>
+              <div class="step-title">导入订阅</div>
+              <div class="step-desc">一键载入公开测试源，或粘贴自己的 FongMi 订阅链接</div>
             </div>
           </div>
           <div class="guide-step">
             <div class="step-num">2</div>
             <div class="step-content">
-              <div class="step-title">浏览首页</div>
-              <div class="step-desc">选择站点后即可浏览热播内容</div>
+              <div class="step-title">浏览聚合</div>
+              <div class="step-desc">首页按分类浏览全部优选源，点开即播</div>
             </div>
           </div>
           <div class="guide-step">
             <div class="step-num">3</div>
             <div class="step-content">
               <div class="step-title">开始观看</div>
-              <div class="step-desc">点击任意视频即可播放，享受聚合体验</div>
+              <div class="step-desc">点开任意影片，选集即播，进度自动保存</div>
             </div>
           </div>
         </div>
-        <n-button type="primary" block :loading="importingDemo" @click="importDemoSource" style="margin-top:16px">
-          一键导入示例源
-        </n-button>
+        <button class="btn btn-primary guide-import" :disabled="importingDemo" @click="importDemoSource">
+          {{ importingDemo ? '正在导入…' : '一键导入示例源' }}
+        </button>
       </n-modal>
     </div>
 
     <template v-else>
-      <!-- Continue Watching -->
-      <div v-if="continueList.length" class="home-section">
-        <div class="section-header">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>继续观看</h3>
-          <router-link to="/history" class="section-more">查看全部</router-link>
+      <header class="page-head">
+        <div>
+          <div class="eyebrow">发现</div>
+          <h1 class="page-title">今天看点什么</h1>
+          <p class="page-sub">{{ aggTotal }} 个聚合源 · {{ playableCount }} 个优选可播 · 分类合并浏览</p>
+        </div>
+        <div class="head-actions">
+          <router-link to="/search" class="btn btn-ghost btn-sm">
+            <AppIcon name="search" :size="15" />
+            搜索
+          </router-link>
+        </div>
+      </header>
+
+      <!-- 精选 Hero -->
+      <section v-if="heroVideo" class="hero" @click="goDetail(heroVideo.vod_id, heroVideo._site_key)">
+        <div class="hero-bg" :style="{ backgroundImage: `url(${heroPic})` }" />
+        <div class="hero-shade" />
+        <div class="hero-inner">
+          <div class="hero-text">
+            <div class="hero-eyebrow">
+              <span class="dot-live" />
+              {{ heroVideo._site_name || '聚合优选' }} · 今日精选
+            </div>
+            <h2 class="hero-title">{{ heroVideo.vod_name }}</h2>
+            <div class="hero-meta">
+              <span v-if="heroVideo.vod_year">{{ heroVideo.vod_year }}</span>
+              <span v-if="heroVideo.vod_area">{{ heroVideo.vod_area }}</span>
+              <span v-if="heroVideo.vod_type">{{ heroVideo.vod_type }}</span>
+              <span v-if="heroVideo.vod_remarks" class="hero-badge">{{ heroVideo.vod_remarks }}</span>
+            </div>
+            <div class="hero-actions" @click.stop>
+              <button class="btn btn-primary" @click="goDetail(heroVideo.vod_id, heroVideo._site_key)">
+                <AppIcon name="play" :size="16" />
+                立即观看
+              </button>
+              <button class="btn btn-ghost" @click="goDetail(heroVideo.vod_id, heroVideo._site_key)">查看详情</button>
+            </div>
+          </div>
+          <div class="hero-poster">
+            <img :src="heroPic" :alt="heroVideo.vod_name" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 继续观看 -->
+      <section v-if="continueList.length" class="section home-section">
+        <div class="section-head">
+          <h2 class="section-title">继续观看</h2>
+          <router-link to="/history" class="section-link">
+            查看全部
+            <AppIcon name="arrowRight" :size="14" />
+          </router-link>
         </div>
         <div class="rail-wrap">
-          <button class="rail-arrow left" aria-label="向左滚动" @click="scrollRail($event, -1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+          <button class="rail-arrow left" aria-label="向左滚动" @click="scrollRail($event, -1)">
+            <AppIcon name="chevronLeft" :size="16" />
+          </button>
           <div class="rail-scroll" @wheel="onRailWheel">
-            <div class="rail-track">
-              <div v-for="item in continueList" :key="item.id" class="rail-card continue-card" @click="goContinue(item)">
-                <div class="rail-cover">
-                  <img :src="imgUrl(item.pic, item.name) || defaultPic" :alt="item.name" loading="lazy" />
-                  <div class="continue-progress" v-if="item.duration > 0">
-                    <div class="progress-fill" :style="{ width: Math.min(100, (item.position / item.duration) * 100) + '%' }"></div>
-                  </div>
-                  <div class="cover-overlay"><span class="play-icon">▶</span></div>
-                </div>
-                <div class="rail-info">
-                  <div class="rail-name">{{ item.name }}</div>
-                  <div class="rail-meta">{{ episodeLabel(item.episode) }}</div>
-                </div>
+            <div class="rail-track continue-track">
+              <div v-for="item in continueList" :key="item.id" class="rail-item continue-item" @click="goContinue(item)">
+                <MediaCard
+                  variant="wide"
+                  :name="item.name"
+                  :pic="imgUrl(item.pic, item.name)"
+                  :meta="episodeLabel(item.episode)"
+                  :progress="progressOf(item)"
+                />
               </div>
             </div>
           </div>
-          <button class="rail-arrow right" aria-label="向右滚动" @click="scrollRail($event, 1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
-        </div>
-      </div>
-
-      <!-- Cold Start: interest selection -->
-      <div v-if="showColdStart" class="home-section cold-start">
-        <div class="section-header">
-          <h3>🎯 选择你感兴趣的类型</h3>
-          <span class="section-more" @click="showColdStart = false">跳过</span>
-        </div>
-        <div class="interest-grid">
-          <button v-for="t in interestTypes" :key="t.key"
-            :class="['interest-btn', { active: selectedInterests.includes(t.key) }]"
-            @click="toggleInterest(t.key)">
-            {{ t.name }}
+          <button class="rail-arrow right" aria-label="向右滚动" @click="scrollRail($event, 1)">
+            <AppIcon name="chevronRight" :size="16" />
           </button>
         </div>
-        <n-button type="primary" size="small" :disabled="!selectedInterests.length" @click="applyInterests" style="margin-top:12px">
-          开始浏览 ({{ selectedInterests.length }})
-        </n-button>
-      </div>
+      </section>
 
-      <!-- Hot/Popular Rail -->
-      <div class="home-section">
-        <div class="section-header">
-          <h3>🔥 热播推荐</h3>
-          <div class="site-select-mini">
-            <n-select
-              v-model:value="selectedSite"
-              :options="vodSiteOptions"
-              size="small"
-              style="width:160px"
-              placeholder="选择站点"
-              filterable
-              @update:value="onSiteChange"
+      <!-- 冷启动兴趣选择 -->
+      <section v-if="showColdStart" class="section home-section">
+        <div class="cold-card">
+          <div class="cold-head">
+            <div>
+              <div class="eyebrow">个性化推荐</div>
+              <h2 class="section-title">选择你感兴趣的类型</h2>
+            </div>
+            <button class="section-link" @click="showColdStart = false">跳过</button>
+          </div>
+          <div class="chip-row">
+            <button
+              v-for="t in interestTypes"
+              :key="t.key"
+              :class="['chip', { active: selectedInterests.includes(t.key) }]"
+              @click="toggleInterest(t.key)"
+            >
+              {{ t.name }}
+            </button>
+          </div>
+          <button class="btn btn-primary btn-sm cold-submit" :disabled="!selectedInterests.length" @click="applyInterests">
+            开始浏览{{ selectedInterests.length ? `（已选 ${selectedInterests.length}）` : '' }}
+          </button>
+        </div>
+      </section>
+
+
+      <!-- 猜你喜欢 -->
+      <section v-if="recommendedVideos.length" class="section home-section">
+        <div class="section-head">
+          <h2 class="section-title">猜你喜欢</h2>
+          <span class="section-link">根据观看记录生成</span>
+        </div>
+        <div class="rail-wrap">
+          <button class="rail-arrow left" aria-label="向左滚动" @click="scrollRail($event, -1)">
+            <AppIcon name="chevronLeft" :size="16" />
+          </button>
+          <div class="rail-scroll" @wheel="onRailWheel">
+            <div class="rail-track">
+              <div v-for="video in recommendedVideos" :key="video.vod_id + video._site_key" class="rail-item">
+                <MediaCard
+                  :name="video.vod_name"
+                  :pic="imgUrl(video.vod_pic, video.vod_name)"
+                  :remarks="video.vod_remarks"
+                  :year="video.vod_year"
+                  :area="video.vod_area"
+                  :site-name="video._site_name || video._site_key"
+                  @click="goDetail(video.vod_id, video._site_key)"
+                />
+              </div>
+            </div>
+          </div>
+          <button class="rail-arrow right" aria-label="向右滚动" @click="scrollRail($event, 1)">
+            <AppIcon name="chevronRight" :size="16" />
+          </button>
+        </div>
+      </section>
+
+      <!-- 聚合分类 + 影片网格 -->
+      <section class="section home-section">
+        <div class="section-head">
+          <h2 class="section-title">{{ bucket === '全部' ? '全部影片' : bucket }}</h2>
+          <span v-if="videos.length" class="result-hint">{{ videos.length }} 部</span>
+        </div>
+
+        <div v-if="aggClasses.length > 1" class="chip-row class-chips">
+          <button :class="['chip', { active: bucket === '全部' }]" @click="switchBucket('全部')">全部</button>
+          <button
+            v-for="cls in aggClasses.filter(c => c.type_id !== '全部')"
+            :key="cls.type_id"
+            :class="['chip', { active: bucket === cls.type_id }]"
+            @click="switchBucket(cls.type_id)"
+          >
+            {{ cls.type_name }}
+          </button>
+        </div>
+
+        <div v-if="loading" class="media-grid">
+          <div v-for="i in 12" :key="i" class="skeleton-card">
+            <div class="skeleton-poster" />
+            <div class="skeleton-line" />
+          </div>
+        </div>
+
+        <template v-else>
+          <div v-if="homeError && !videos.length" class="empty-block">
+            <AppIcon name="refresh" :size="36" />
+            <div class="empty-title">聚合源暂时没有内容</div>
+            <div class="empty-desc">可能是源站超时或目录未生成，去管理中心重建目录试试</div>
+            <button class="btn btn-ghost btn-sm" @click="loadAggList(true)">重试</button>
+          </div>
+          <div v-else-if="!videos.length" class="empty-block">
+            <AppIcon name="film" :size="40" />
+            <div class="empty-title">这个分类暂时没有内容</div>
+            <div class="empty-desc">换个分类看看，或去管理中心重建聚合目录</div>
+          </div>
+          <div v-else class="media-grid">
+            <MediaCard
+              v-for="video in videos"
+              :key="video._site_key + '|' + video.vod_id"
+              :name="video.vod_name"
+              :pic="imgUrl(video.vod_pic, video.vod_name)"
+              :remarks="video.vod_remarks"
+              :year="video.vod_year"
+              :area="video.vod_area"
+              :site-name="video._site_name"
+              @click="goDetail(video.vod_id, video._site_key)"
             />
           </div>
-        </div>
-        <div class="rail-wrap">
-          <button class="rail-arrow left" aria-label="向左滚动" @click="scrollRail($event, -1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
-          <div class="rail-scroll" @wheel="onRailWheel">
-            <div class="rail-track">
-              <div v-for="(video, idx) in hotVideos" :key="video.vod_id + idx" class="rail-card" @click="goDetail(video.vod_id)">
-                <div class="rail-cover">
-                  <img :src="imgUrl(video.vod_pic, video.vod_name) || defaultPic" :alt="video.vod_name" loading="lazy" />
-                  <div v-if="video.vod_remarks" class="cover-badge">{{ video.vod_remarks }}</div>
-                  <div class="cover-overlay"><span class="play-icon">▶</span></div>
-                </div>
-                <div class="rail-info">
-                  <div class="rail-name">{{ video.vod_name }}</div>
-                  <div class="rail-meta">
-                    <span v-if="video.vod_year">{{ video.vod_year }}</span>
-                    <span v-if="video.vod_area" style="margin-left:4px">{{ video.vod_area }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button class="rail-arrow right" aria-label="向右滚动" @click="scrollRail($event, 1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
-        </div>
-      </div>
-
-      <!-- My Common Sources -->
-      <div v-if="commonSites.length" class="home-section">
-        <div class="section-header">
-          <h3>📡 我的常用源</h3>
-        </div>
-        <div class="source-chips">
-          <button v-for="s in commonSites" :key="s.key" class="source-chip" @click="switchSite(s.key)">
-            {{ s.name }}
-          </button>
-        </div>
-      </div>
-
-      <!-- Recommended for you -->
-      <div v-if="recommendedVideos.length" class="home-section">
-        <div class="section-header">
-          <h3>💡 猜你喜欢</h3>
-        </div>
-        <div class="rail-wrap">
-          <button class="rail-arrow left" aria-label="向左滚动" @click="scrollRail($event, -1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
-          <div class="rail-scroll" @wheel="onRailWheel">
-            <div class="rail-track">
-              <div v-for="video in recommendedVideos" :key="video.vod_id + video._site_key" class="rail-card" @click="goDetail(video.vod_id, video._site_key)">
-                <div class="rail-cover">
-                  <img :src="imgUrl(video.vod_pic, video.vod_name) || defaultPic" :alt="video.vod_name" loading="lazy" />
-                  <div v-if="video.vod_remarks" class="cover-badge">{{ video.vod_remarks }}</div>
-                  <div class="cover-overlay"><span class="play-icon">▶</span></div>
-                </div>
-                <div class="rail-info">
-                  <div class="rail-name">{{ video.vod_name }}</div>
-                  <div class="rail-meta">{{ video._site_name || video._site_key }}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <button class="rail-arrow right" aria-label="向右滚动" @click="scrollRail($event, 1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
-        </div>
-      </div>
-
-      <!-- Site categories + video grid -->
-      <div class="home-section">
-        <div class="section-header">
-          <h3>{{ currentCategoryName || '全部' }}{{ mergedCategory ? ' · 含子分类' : '' }}</h3>
-          <div v-if="classes.length" class="class-tabs-mini" @wheel="onRailWheel">
-            <button
-              v-for="cls in classes" :key="cls.type_id"
-              :class="['class-tab', { active: currentTid === cls.type_id }]"
-              @click="onCategoryClick(cls.type_id, cls.type_name)"
-            >{{ cls.type_name }}</button>
-          </div>
-        </div>
-
-        <div v-if="loading" class="skeleton-grid">
-          <div v-for="i in 12" :key="i" class="skeleton-card">
-            <n-skeleton width="100%" :height="200" bordered />
-          </div>
-        </div>
-        <template v-else>
-          <div v-if="!videos.length" class="no-data"><p>暂无数据</p></div>
-          <div class="video-grid">
-            <div v-for="video in videos" :key="video.vod_id" class="video-card" @click="goDetail(video.vod_id)">
-              <div class="card-cover">
-                <img :src="imgUrl(video.vod_pic, video.vod_name) || defaultPic" :alt="video.vod_name" loading="lazy" />
-                <div v-if="video.vod_remarks" class="cover-badge">{{ video.vod_remarks }}</div>
-                <div class="cover-overlay"><span class="play-icon">▶</span></div>
-              </div>
-              <div class="card-info">
-                <div class="video-name">{{ video.vod_name }}</div>
-                <div class="video-meta">
-                  <span v-if="video.vod_year" class="meta-tag">{{ video.vod_year }}</span>
-                  <span v-if="video.vod_area" class="meta-tag">{{ video.vod_area }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </template>
+
         <div v-if="videos.length && hasMore" ref="gridSentinel" class="load-more-sentinel">
           <n-spin v-if="loadingMore" size="small" />
         </div>
         <div v-if="videos.length && !hasMore && pagecount > 1" class="no-more-tip">已加载全部</div>
-      </div>
+      </section>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { NButton, NSelect, NSpin, NSkeleton, NModal } from 'naive-ui'
+import { useRoute } from 'vue-router'
+import { NSpin, NModal } from 'naive-ui'
 import { imgUrl } from '@/api/img'
 import { openPlayPage } from '@/utils/navigation'
+import { aggAPI } from '@/api/agg'
 import BackTop from '@/components/BackTop.vue'
+import MediaCard from '@/components/MediaCard.vue'
+import AppIcon from '@/components/AppIcon.vue'
+
+const route = useRoute()
 
 const initLoading = ref(true)
 const loading = ref(false)
-const selectedSite = ref('')
-const classes = ref<any[]>([])
+const aggClasses = ref<any[]>([{ type_id: '全部', type_name: '全部' }])
 const videos = ref<any[]>([])
 const hotVideos = ref<any[]>([])
 const recommendedVideos = ref<any[]>([])
-const currentTid = ref('')
-const currentCategoryName = ref('')
+const bucket = ref('全部')
 const currentPage = ref(1)
 const pagecount = ref(1)
 const gridSentinel = ref<HTMLElement | null>(null)
 const loadingMore = ref(false)
-const mergedCategory = ref(false)
-const allSites = ref<any[]>([])
+const homeError = ref(false)
+const aggTotal = ref(0)
+const playableCount = ref(0)
 const continueList = ref<any[]>([])
 const showColdStart = ref(false)
 const showGuide = ref(false)
@@ -253,14 +288,12 @@ const importingDemo = ref(false)
 const selectedInterests = ref<string[]>([])
 const defaultPic = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect fill="%23333" width="100" height="140"/></svg>'
 
-const LIVE_KEYWORDS = ['直播', '体育', '赛事', '球']
-const vodSites = computed(() => allSites.value.filter(s => {
-  if (s.type !== 1) return false
-  const name = s.name || s.key || ''
-  return !LIVE_KEYWORDS.some(kw => name.includes(kw))
-}))
-const vodSiteOptions = computed(() => vodSites.value.map(s => ({ label: s.name, value: s.key })))
-const hasSite = computed(() => vodSites.value.length > 0)
+const hasSite = computed(() => aggTotal.value > 0)
+
+const heroVideo = computed<any>(() => hotVideos.value[0] || videos.value[0] || null)
+const heroPic = computed(() =>
+  heroVideo.value ? imgUrl(heroVideo.value.vod_pic, heroVideo.value.vod_name) || defaultPic : defaultPic,
+)
 
 const interestTypes = [
   { key: 'dianshiju', name: '电视剧' },
@@ -271,11 +304,10 @@ const interestTypes = [
   { key: 'tiyu', name: '体育' },
 ]
 
-const commonSites = computed(() => {
-  if (!continueList.value.length) return []
-  const keys = [...new Set(continueList.value.map((h: any) => h.site_key))]
-  return vodSites.value.filter(s => keys.includes(s.key)).slice(0, 6)
-})
+function progressOf(item: any): number | undefined {
+  if (!item?.duration || item.duration <= 0) return undefined
+  return Math.min(100, (item.position / item.duration) * 100)
+}
 
 function toggleInterest(key: string) {
   const idx = selectedInterests.value.indexOf(key)
@@ -286,12 +318,34 @@ function toggleInterest(key: string) {
 function applyInterests() {
   showColdStart.value = false
   localStorage.setItem('fongmi_interests', JSON.stringify(selectedInterests.value))
+  const map: Record<string, string> = {
+    dianying: '电影', dianshiju: '电视剧', zongyi: '综艺',
+    donghua: '动漫', jilu: '纪录片',
+  }
+  const first = selectedInterests.value.map(k => map[k]).find(Boolean)
+  if (first) switchBucket(first)
 }
 
-async function fetchSites() {
-  const { getSites } = await import('@/api/config')
-  const res: any = await getSites()
-  allSites.value = res.data || []
+async function loadAggStatus() {
+  try {
+    const res: any = await aggAPI.status()
+    aggTotal.value = res?.counts?.total ?? 0
+    playableCount.value = res?.probe?.playable ?? 0
+    showGuide.value = aggTotal.value === 0
+  } catch {
+    showGuide.value = true
+  }
+}
+
+async function loadAggClasses() {
+  try {
+    const res: any = await aggAPI.classes()
+    aggClasses.value = Array.isArray(res?.class) && res.class.length
+      ? res.class
+      : [{ type_id: '全部', type_name: '全部' }]
+  } catch {
+    aggClasses.value = [{ type_id: '全部', type_name: '全部' }]
+  }
 }
 
 async function loadContinueWatching() {
@@ -310,15 +364,6 @@ async function loadContinueWatching() {
   }
 }
 
-async function loadHot() {
-  if (!selectedSite.value) return
-  try {
-    const { vodAPI } = await import('@/api/vod')
-    const res: any = await vodAPI.home(selectedSite.value, true)
-    hotVideos.value = res.list || []
-  } catch { hotVideos.value = [] }
-}
-
 async function loadRecommendations() {
   try {
     const { historyAPI } = await import('@/api/vod')
@@ -333,8 +378,7 @@ async function loadRecommendations() {
         const { vodAPI } = await import('@/api/vod')
         const homeRes: any = await vodAPI.home(sk, true)
         const list = homeRes.list || []
-        const site = allSites.value.find((s: any) => s.key === sk)
-        const siteName = site?.name || sk
+        const siteName = sk
         list.slice(0, 12).forEach((v: any) => {
           v._site_key = sk
           v._site_name = siteName
@@ -348,103 +392,36 @@ async function loadRecommendations() {
   }
 }
 
-/** 拉取当前站点首页；返回是否拿到有效内容（用于坏源自动跳过） */
-async function tryLoadHome(): Promise<boolean> {
+async function loadAggList(reset = false) {
+  if (reset) {
+    currentPage.value = 1
+    pagecount.value = 1
+    videos.value = []
+  }
   loading.value = true
-  currentPage.value = 1
+  homeError.value = false
   try {
-    const { vodAPI } = await import('@/api/vod')
-    const res: any = await vodAPI.home(selectedSite.value, true)
-    classes.value = res.class || []
-    videos.value = res.list || []
-    pagecount.value = res.pagecount || 1
-    return videos.value.length > 0 || classes.value.length > 0
+    const res: any = await aggAPI.list(bucket.value, currentPage.value)
+    const list = Array.isArray(res?.list) ? res.list : []
+    videos.value = list
+    pagecount.value = Number(res?.pagecount) || 1
+    if (currentPage.value === 1) hotVideos.value = list.slice(0, 5)
+    if (!list.length) homeError.value = true
   } catch {
-    return false
+    homeError.value = true
   } finally {
     loading.value = false
     nextTick().then(updateRailArrows)
   }
 }
 
-async function loadHome() {
-  const ok = await tryLoadHome()
-  if (!ok) window.$message?.error('加载首页失败')
-}
-
-function onSiteChange() {
-  currentTid.value = ''
-  currentCategoryName.value = ''
-  currentPage.value = 1
-  loadHot()
-  loadHome()
-}
-
-async function onCategoryClick(tid: string, name: string) {
-  currentTid.value = tid
-  currentCategoryName.value = name
-  currentPage.value = 1
-  await loadCategory()
-}
-
-async function loadCategory() {
-  loading.value = true
-  currentPage.value = 1
-  try {
-    const { vodAPI } = await import('@/api/vod')
-    const res: any = await vodAPI.category(selectedSite.value, currentTid.value, 1)
-    let list: any[] = res.list || []
-    pagecount.value = res.pagecount || 1
-    // 部分源站父类过滤失效（父类 ID 查不到数据，内容都挂在子类下）：
-    // 结果过少且存在子分类时，合并子分类首页内容兜底
-    mergedCategory.value = false
-    let children = classes.value.filter(c => String(c.type_pid || 0) === String(currentTid.value))
-    if (!children.length) {
-      // 源站 class 无 type_pid（平铺列表）时，按类型名推断同组子类
-      const pat = siblingPattern(currentCategoryName.value)
-      if (pat) children = classes.value.filter(c => pat(c.type_name) && String(c.type_id) !== String(currentTid.value))
-    }
-    if (list.length < 3 && children.length) {
-      const childRes = await Promise.allSettled(
-        children.slice(0, 12).map(c => vodAPI.category(selectedSite.value, c.type_id, 1))
-      )
-      const merged: any[] = [...list]
-      const seen = new Set(list.map(v => String(v.vod_id)))
-      for (const r of childRes) {
-        if (r.status !== 'fulfilled') continue
-        for (const v of ((r.value as any)?.list || [])) {
-          const id = String(v.vod_id)
-          if (seen.has(id)) continue
-          seen.add(id)
-          merged.push(v)
-        }
-      }
-      if (merged.length > list.length) {
-        list = merged.slice(0, 60)
-        pagecount.value = 1
-        mergedCategory.value = true
-      }
-    }
-    videos.value = list
-  } catch (e: any) {
-    window.$message?.error('加载分类失败')
-  } finally {
-    loading.value = false
-  }
+async function switchBucket(tid: string) {
+  if (bucket.value === tid) return
+  bucket.value = tid
+  await loadAggList(true)
 }
 
 const hasMore = computed(() => currentPage.value < pagecount.value)
-
-/** 源站 class 为平铺列表（无 type_pid）时，按类型名推断主分类的同组子类 */
-function siblingPattern(majorName: string): ((n: string) => boolean) | null {
-  const name = majorName || ''
-  if (name.includes('电影')) return n => n.endsWith('片')
-  if (name.includes('电视剧')) return n => n.endsWith('剧')
-  if (name.endsWith('剧')) return n => n.endsWith('剧')
-  if (name.includes('综艺')) return n => n.includes('综艺')
-  if (name.includes('动漫') || name.includes('动画')) return n => n.includes('动漫') || n.includes('动画')
-  return null
-}
 
 let loadMoreObserver: IntersectionObserver | null = null
 let lastFailAt = 0
@@ -465,38 +442,29 @@ async function loadMore() {
   // 失败后 5 秒冷却，避免哨兵在视口内时密集重试
   if (Date.now() - lastFailAt < 5000) return
   loadingMore.value = true
-  const reqSite = selectedSite.value
-  const reqTid = currentTid.value
+  const reqBucket = bucket.value
   try {
-    const { vodAPI } = await import('@/api/vod')
     const next = currentPage.value + 1
-    const res: any = await vodAPI.category(reqSite, reqTid, next)
-    // 请求期间已切换站点/分类：丢弃过期响应
-    if (selectedSite.value !== reqSite || currentTid.value !== reqTid) return
-    const list: any[] = res.list || []
+    const res: any = await aggAPI.list(reqBucket, next)
+    // 请求期间已切换分类：丢弃过期响应
+    if (bucket.value !== reqBucket) return
+    const list: any[] = Array.isArray(res?.list) ? res.list : []
     if (!list.length) {
-      if (res.pagecount == null) {
-        // 无 pagecount：多为源站超时/失败，不封顶，冷却后滚动可重试
-        lastFailAt = Date.now()
-        return
-      }
-      // 源明确告知没有更多：封顶页码
       pagecount.value = Math.min(pagecount.value, currentPage.value)
       return
     }
-    pagecount.value = res.pagecount || pagecount.value
-    const seen = new Set(videos.value.map(v => String(v.vod_id)))
+    pagecount.value = Number(res?.pagecount) || pagecount.value
+    const seen = new Set(videos.value.map(v => `${v._site_key}|${v.vod_id}`))
     const fresh = list.filter((v: any) => {
-      const id = String(v.vod_id)
-      if (seen.has(id)) return false
-      seen.add(id)
+      const key = `${v._site_key}|${v.vod_id}`
+      if (seen.has(key)) return false
+      seen.add(key)
       return true
     })
     currentPage.value = next
     if (fresh.length) videos.value = [...videos.value, ...fresh]
-  } catch (e: any) {
+  } catch {
     lastFailAt = Date.now()
-    window.$message?.error('加载更多失败')
   } finally {
     loadingMore.value = false
     // 哨兵仍在视口内（内容未铺满一屏）时继续补载下一页
@@ -509,7 +477,8 @@ async function loadMore() {
 }
 
 function goDetail(id: string, siteKey?: string) {
-  openPlayPage({ path: `/detail/${siteKey || selectedSite.value}/${id}`, query: { autoplay: '1' } }, 'vod')
+  if (!siteKey) return
+  openPlayPage({ path: `/detail/${siteKey}/${id}`, query: { autoplay: '1' } }, 'vod')
 }
 
 function goContinue(item: any) {
@@ -555,13 +524,19 @@ function updateRailArrows() {
   })
 }
 
-function switchSite(key: string) {
-  selectedSite.value = key
-  currentTid.value = ''
-  currentPage.value = 1
-  loadHot()
-  loadHome()
-}
+onMounted(async () => {
+  window.addEventListener('resize', updateRailArrows)
+  const wanted = String(route.query.bucket || '')
+  await Promise.all([loadAggStatus(), loadAggClasses()])
+  if (wanted && aggClasses.value.some((c: any) => c.type_id === wanted)) {
+    bucket.value = wanted
+  }
+  initLoading.value = false
+  await loadContinueWatching()
+  await loadAggList(true)
+  loadRecommendations()
+  nextTick().then(updateRailArrows)
+})
 
 async function importDemoSource() {
   importingDemo.value = true
@@ -578,44 +553,6 @@ async function importDemoSource() {
   }
 }
 
-const LAST_SITE_KEY = 'fongmi_last_site'
-
-// 记住上次选中的站点，下次进入优先恢复；已失效则回退第一个
-function pickInitialSite(): string {
-  let saved = ''
-  try { saved = localStorage.getItem(LAST_SITE_KEY) || '' } catch {}
-  return vodSites.value.find(s => s.key === saved)?.key || vodSites.value[0].key
-}
-
-watch(selectedSite, (k) => {
-  if (!k) return
-  try { localStorage.setItem(LAST_SITE_KEY, k) } catch {}
-})
-
-onMounted(async () => {
-  window.addEventListener('resize', updateRailArrows)
-  await fetchSites()
-  if (vodSites.value.length > 0) {
-    selectedSite.value = pickInitialSite()
-    // 首选站点无内容（源超时/失效）时自动尝试下一个，直到拿到内容
-    if (!(await tryLoadHome())) {
-      for (const s of vodSites.value) {
-        if (s.key === selectedSite.value) continue
-        selectedSite.value = s.key
-        if (await tryLoadHome()) break
-      }
-    }
-    await Promise.all([
-      loadContinueWatching(),
-      loadHot(),
-    ])
-    // 猜你喜欢需要串行拉多个站点，不阻塞首屏渲染
-    loadRecommendations()
-  }
-  initLoading.value = false
-  nextTick().then(updateRailArrows)
-})
-
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateRailArrows)
   loadMoreObserver?.disconnect()
@@ -624,86 +561,425 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.home-page { padding: 20px; max-width: 1600px; margin: 0 auto; min-height: 100vh; }
-.init-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh; }
-.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh; text-align: center; }
-.empty-icon { margin-bottom: 16px; }
-.empty-state h2 { font-size: 28px; margin: 0 0 8px; }
-.empty-state p { font-size: 16px; color: #888; margin: 0 0 24px; }
-
-.guide-steps { display: flex; flex-direction: column; gap: 16px; }
-.guide-step { display: flex; gap: 12px; align-items: flex-start; }
-.step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--n-primary-color); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; flex-shrink: 0; }
-.step-title { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
-.step-desc { font-size: 13px; color: #888; }
-
-.home-section { margin-bottom: 28px; }
-.section-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.section-header h3 { font-size: 18px; font-weight: 600; margin: 0; flex-shrink: 0; }
-.section-more { font-size: 13px; color: var(--n-primary-color); cursor: pointer; flex-shrink: 0; }
-
-.rail-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.rail-scroll::-webkit-scrollbar { display: none; }
-.rail-track { display: flex; gap: 12px; padding-bottom: 4px; }
-.rail-card { flex-shrink: 0; width: 160px; cursor: pointer; border-radius: 10px; overflow: hidden; background: var(--n-card-color); transition: all 0.2s; }
-.rail-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
-
-.rail-wrap { position: relative; }
-.rail-arrow {
-  position: absolute; top: 42%; transform: translateY(-50%); z-index: 6;
-  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
-  background: rgba(0,0,0,0.55); color: #fff; cursor: pointer;
-  display: none; align-items: center; justify-content: center;
-  transition: background 0.2s; backdrop-filter: blur(4px);
+.home-page {
+  min-height: 70vh;
 }
-.rail-wrap[data-scrollable]:hover .rail-arrow { display: flex; }
-.rail-arrow.left { left: -10px; }
-.rail-arrow.right { right: -10px; }
-.rail-arrow:hover { background: rgba(0,170,238,0.85); border-color: transparent; }
-.rail-cover { position: relative; aspect-ratio: 2/3; overflow: hidden; background: #1a1a2e; }
-.rail-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
-.rail-card:hover .rail-cover img { transform: scale(1.05); }
-.cover-badge { position: absolute; top: 8px; right: 8px; background: rgba(255,80,80,0.9); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
-.cover-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s; }
-.rail-card:hover .cover-overlay { opacity: 1; }
-.play-icon { width: 40px; height: 40px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #333; padding-left: 3px; }
-.rail-info { padding: 8px 10px; }
-.rail-name { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
-.rail-meta { font-size: 11px; color: #888; }
 
-.continue-card .rail-cover { aspect-ratio: 16/9; }
-.continue-progress { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.15); }
-.progress-fill { height: 100%; background: var(--n-primary-color); transition: width 0.3s; }
+.init-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: 14px;
+  color: var(--text-3);
+}
 
-.cold-start { background: var(--n-card-color); border-radius: 12px; padding: 16px 20px; }
-.interest-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.interest-btn { padding: 8px 20px; border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; background: transparent; cursor: pointer; font-size: 13px; color: #ccc; transition: all 0.2s; }
-.interest-btn:hover { border-color: var(--n-primary-color); color: #fff; }
-.interest-btn.active { background: var(--n-primary-color); border-color: var(--n-primary-color); color: #fff; }
+/* ---------- 空状态 / 引导 ---------- */
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 220px);
+  padding-block: clamp(40px, 8vw, 100px);
+}
 
-.site-select-mini { margin-left: auto; }
-.class-tabs-mini { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.class-tab { flex-shrink: 0; padding: 4px 14px; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; background: transparent; cursor: pointer; font-size: 12px; color: #aaa; transition: all 0.2s; white-space: nowrap; }
-.class-tab:hover { border-color: var(--n-primary-color); color: #fff; }
-.class-tab.active { background: var(--n-primary-color); border-color: var(--n-primary-color); color: #fff; }
+.welcome {
+  max-width: 720px;
+}
 
-.source-chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.source-chip { padding: 6px 16px; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; background: transparent; cursor: pointer; font-size: 13px; color: #aaa; transition: all 0.2s; }
-.source-chip:hover { border-color: var(--n-primary-color); color: #fff; background: rgba(0,170,238,0.08); }
+.welcome-title {
+  font-size: var(--fs-hero);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: 20px;
+}
 
-.skeleton-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-.skeleton-card { border-radius: 10px; overflow: hidden; }
-.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-.video-card { border-radius: 10px; overflow: hidden; background: var(--n-card-color); cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-.video-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
-.card-cover { position: relative; aspect-ratio: 2/3; overflow: hidden; background: #1a1a2e; }
-.card-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
-.video-card:hover .card-cover img { transform: scale(1.05); }
-.card-info { padding: 8px 10px; }
-.video-name { font-size: 13px; font-weight: 500; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 4px; }
-.video-meta { display: flex; gap: 4px; flex-wrap: wrap; }
-.meta-tag { font-size: 10px; color: #888; background: var(--n-divider-color); padding: 1px 6px; border-radius: 3px; }
-.no-data { display: flex; justify-content: center; padding: 40px 0; color: #888; }
-.load-more-sentinel { display: flex; justify-content: center; align-items: center; min-height: 48px; padding: 8px 0; }
-.no-more-tip { text-align: center; color: #666; font-size: 12px; padding: 12px 0; }
+.welcome-desc {
+  font-size: clamp(14px, 0.4vw + 13px, 17px);
+  color: var(--text-2);
+  max-width: 52ch;
+  margin-bottom: 28px;
+}
+
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.welcome-points {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 36px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.welcome-points i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-block: 4px 20px;
+}
+
+.guide-step {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.step-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.step-desc {
+  font-size: 13px;
+  color: var(--text-3);
+  line-height: 1.55;
+}
+
+.guide-import {
+  width: 100%;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--line);
+  min-height: clamp(300px, 30vw, 440px);
+  cursor: pointer;
+  isolation: isolate;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: -40px;
+  z-index: -2;
+  background-size: cover;
+  background-position: center 30%;
+  filter: blur(34px) saturate(130%);
+  transform: scale(1.12);
+  opacity: 0.55;
+}
+
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(8, 8, 10, 0.92) 0%, rgba(8, 8, 10, 0.62) 48%, rgba(8, 8, 10, 0.18) 100%),
+    linear-gradient(0deg, rgba(8, 8, 10, 0.75), transparent 55%);
+}
+
+.hero-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(24px, 3.4vw, 56px);
+  min-height: inherit;
+}
+
+.hero-text {
+  max-width: 640px;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 16px;
+}
+
+.dot-live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+  box-shadow: 0 0 0 3px rgba(255, 90, 78, 0.2);
+}
+
+.hero-title {
+  font-size: clamp(28px, 3.4vw, 52px);
+  font-weight: 780;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: #fff;
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.62);
+  margin-bottom: 26px;
+}
+
+.hero-badge {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hero .btn-primary {
+  background: #fff;
+  color: #0a0a0c;
+}
+
+.hero .btn-ghost {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  backdrop-filter: blur(8px);
+}
+.hero .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hero-poster {
+  flex: 0 0 auto;
+  width: clamp(120px, 13vw, 190px);
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform var(--t-med) var(--ease);
+}
+.hero:hover .hero-poster {
+  transform: translateY(-4px) rotate(-1deg);
+}
+.hero-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- 冷启动 ---------- */
+.cold-card {
+  padding: clamp(18px, 2.2vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+
+.cold-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.cold-submit {
+  margin-top: 16px;
+}
+
+/* ---------- 分类 chips ---------- */
+.class-chips {
+  margin-bottom: 18px;
+}
+
+.title-hint {
+  margin-left: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  vertical-align: 3px;
+}
+
+.result-hint {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+/* ---------- Rail ---------- */
+.rail-wrap {
+  position: relative;
+  margin-inline: calc(var(--gutter) * -0.25);
+  padding-inline: calc(var(--gutter) * 0.25);
+}
+
+.rail-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-track {
+  display: flex;
+  gap: clamp(10px, 1vw, 16px);
+  padding-bottom: 4px;
+}
+
+.rail-item {
+  flex: 0 0 auto;
+  width: clamp(126px, 12.5vw, 178px);
+  scroll-snap-align: start;
+}
+
+.continue-item {
+  width: clamp(210px, 20vw, 280px);
+}
+
+.rail-arrow {
+  position: absolute;
+  top: 38%;
+  z-index: 6;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease);
+}
+.rail-arrow:hover {
+  background: var(--surface-3);
+}
+.rail-wrap[data-scrollable]:hover .rail-arrow {
+  display: flex;
+}
+.rail-arrow.left {
+  left: -8px;
+}
+.rail-arrow.right {
+  right: -8px;
+}
+
+/* ---------- 骨架 / 状态 ---------- */
+.skeleton-card {
+  min-width: 0;
+}
+.skeleton-line {
+  height: 12px;
+  width: 72%;
+  margin-top: 10px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.load-more-sentinel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 48px;
+  padding: 8px 0;
+}
+
+.no-more-tip {
+  text-align: center;
+  color: var(--text-3);
+  font-size: 12px;
+  padding: 16px 0;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 899px) {
+  .site-picker {
+    width: 100%;
+  }
+  .head-actions {
+    width: 100%;
+  }
+  .head-actions .site-picker {
+    flex: 1;
+  }
+  .hero-inner {
+    padding: 22px;
+    align-items: flex-end;
+  }
+  .hero-poster {
+    display: none;
+  }
+  .hero-shade {
+    background:
+      linear-gradient(0deg, rgba(8, 8, 10, 0.94) 6%, rgba(8, 8, 10, 0.35) 60%, rgba(8, 8, 10, 0.2) 100%),
+      linear-gradient(90deg, rgba(8, 8, 10, 0.6), transparent);
+  }
+  .hero-title {
+    font-size: 30px;
+  }
+  .hero-meta {
+    margin-bottom: 20px;
+  }
+  .rail-arrow {
+    display: none !important;
+  }
+  .rail-wrap {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+  .rail-item {
+    width: 128px;
+  }
+  .continue-item {
+    width: 220px;
+  }
+}
 </style>

@@ -1,8 +1,16 @@
 <template>
   <div class="login-page">
     <div class="login-card">
-      <div class="login-logo">FongMi TV</div>
-      <div class="login-sub">请输入账号密码以继续</div>
+      <div class="login-brand">
+        <span class="logo-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.5v13l11-6.5Z" />
+          </svg>
+        </span>
+        <span class="login-logo">FongMi<em>TV</em></span>
+      </div>
+      <h1 class="login-title">欢迎回来</h1>
+      <p class="login-sub">登录后继续你的观影进度</p>
       <n-form @submit.prevent="doLogin">
         <n-input
           v-model:value="username"
@@ -88,32 +96,63 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: var(--bg-color, #0f0f13);
+  padding: 24px;
+  background: var(--bg);
 }
 .login-card {
   width: 100%;
-  max-width: 360px;
-  padding: 36px 32px;
-  border-radius: 16px;
-  background: var(--card-bg, #1a1a2e);
-  border: 1px solid rgba(128, 128, 128, 0.15);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  max-width: 380px;
+  padding: clamp(28px, 4vw, 40px);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--text);
+  color: var(--bg);
 }
 .login-logo {
-  font-size: 24px;
-  font-weight: 700;
-  text-align: center;
-  letter-spacing: 0.5px;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.login-logo em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  margin-left: 5px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  vertical-align: 2px;
+}
+.login-title {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 .login-sub {
   font-size: 13px;
-  color: #888;
-  text-align: center;
-  margin: 8px 0 24px;
+  color: var(--text-3);
+  margin: 6px 0 24px;
 }
 .login-input {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .login-error {
   margin-top: 14px;

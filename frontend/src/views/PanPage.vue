@@ -1,54 +1,60 @@
 <template>
-  <div class="pan-page">
+  <div class="pan-page container page">
     <BackTop />
-    <div class="page-header">
-      <h2>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-4px;margin-right:6px">
-          <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
-        </svg>
-        网盘解析
-      </h2>
-      <n-button size="small" quaternary @click="showAccounts = true">
-        <template #icon><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 12 0v1"/></svg></template>
-        网盘账号
-      </n-button>
-    </div>
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">网盘</div>
+        <h1 class="page-title">网盘解析</h1>
+        <p class="page-sub">粘贴分享链接，直接在线播放或加入下载</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-ghost btn-sm" @click="showAccounts = true">
+          <AppIcon name="user" :size="15" />
+          网盘账号
+        </button>
+      </div>
+    </header>
 
     <!-- 输入态 -->
     <div v-if="!session" class="input-state">
-      <n-input
-        v-model:value="inputText"
-        type="textarea"
-        placeholder="粘贴网盘分享链接（可带提取码），例如：https://pan.quark.cn/s/xxxx 提取码：abcd"
-        :autosize="{ minRows: 3, maxRows: 6 }"
-        @keydown.ctrl.enter="doResolve"
-      />
-      <div class="input-row">
-        <n-input v-model:value="manualPwd" placeholder="提取码（可选）" class="pwd-input" clearable />
-        <n-button type="primary" :loading="resolving" :disabled="!inputText.trim()" @click="doResolve">
-          解析
-        </n-button>
-      </div>
-      <div class="platform-hint">
-        <span class="hint-label">支持：</span>
-        <span v-for="p in platforms" :key="p.key" class="plat-chip" :class="{ active: hasAccount(p.key) }" :title="p.label">
-          {{ p.label }}
-        </span>
+      <div class="input-card">
+        <n-input
+          v-model:value="inputText"
+          type="textarea"
+          placeholder="粘贴网盘分享链接（可带提取码），例如：https://pan.quark.cn/s/xxxx 提取码：abcd"
+          :autosize="{ minRows: 3, maxRows: 6 }"
+          @keydown.ctrl.enter="doResolve"
+        />
+        <div class="input-row">
+          <n-input v-model:value="manualPwd" placeholder="提取码（可选）" class="pwd-input" clearable />
+          <button class="btn btn-primary parse-btn" :disabled="!inputText.trim() || resolving" @click="doResolve">
+            {{ resolving ? '解析中…' : '解析' }}
+          </button>
+        </div>
+        <div class="platform-hint">
+          <span class="hint-label">支持平台</span>
+          <span v-for="p in platforms" :key="p.key" class="plat-chip" :class="{ active: hasAccount(p.key) }" :title="p.label">
+            {{ p.label }}
+          </span>
+        </div>
       </div>
     </div>
 
     <!-- 结果态 -->
     <template v-else>
       <div class="result-head">
-        <n-button size="small" quaternary @click="backToInput">
-          <template #icon><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></template>
+        <button class="btn btn-ghost btn-sm" @click="backToInput">
+          <AppIcon name="arrowLeft" :size="15" />
           重新解析
-        </n-button>
+        </button>
         <div class="result-title">
           <span class="plat-badge">{{ session.label }}</span>
           <span class="share-title" :title="session.title">{{ session.title || '分享文件' }}</span>
         </div>
-        <n-button size="small" :loading="refreshing" @click="refreshRoot">刷新</n-button>
+        <button class="btn btn-ghost btn-sm" :disabled="refreshing" @click="refreshRoot">
+          <AppIcon name="refresh" :size="14" />
+          刷新
+        </button>
       </div>
 
       <n-alert v-if="session.notice" type="warning" :show-icon="true" class="guest-notice">
@@ -139,6 +145,7 @@ import { useMessage, NInput, NButton, NAlert, NSpin, NEmpty, NModal, NTag } from
 import { panAPI, type PanFile, type PanSession } from '@/api/pan'
 import { formatSize } from '@/utils/format'
 import BackTop from '@/components/BackTop.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 const message = useMessage()
 
@@ -339,38 +346,77 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.pan-page { padding: 20px; max-width: 1200px; margin: 0 auto; min-height: 100vh; }
-.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-.page-header h2 { margin: 0; font-size: 20px; flex: 1; }
-.input-state { display: flex; flex-direction: column; gap: 12px; }
-.input-row { display: flex; gap: 10px; }
+.pan-page { max-width: 1100px; }
+.input-state { max-width: 900px; }
+.input-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(16px, 2vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.input-row { display: flex; gap: 10px; align-items: center; }
 .pwd-input { max-width: 220px; }
-.platform-hint { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
-.hint-label { font-size: 13px; color: #888; }
-.plat-chip { font-size: 12px; padding: 3px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); color: #999; }
-.plat-chip.active { border-color: var(--n-primary-color); color: var(--n-primary-color); }
+.parse-btn { height: 34px; flex: 0 0 auto; }
+.platform-hint { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+.hint-label { font-size: 12px; color: var(--text-3); margin-right: 2px; }
+.plat-chip {
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  color: var(--text-3);
+  background: rgba(128, 128, 128, 0.06);
+}
+.plat-chip.active { border-color: rgba(48, 209, 88, 0.3); color: var(--ok); background: rgba(48, 209, 88, 0.08); }
 
-.result-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.result-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .result-title { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.plat-badge { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(0,170,238,0.15); color: var(--n-primary-color); flex-shrink: 0; }
-.share-title { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plat-badge {
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(128, 128, 128, 0.14);
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+.share-title { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guest-notice { margin-bottom: 12px; }
 
-.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; font-size: 13px; }
-.crumb { background: none; border: none; color: #999; cursor: pointer; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
-.crumb:hover { color: var(--n-primary-color); background: rgba(128,128,128,0.1); }
-.crumb-sep { color: #555; }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin-bottom: 12px; font-size: 13px; }
+.crumb {
+  background: none;
+  border: none;
+  color: var(--text-3);
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.crumb:hover { color: var(--text); background: rgba(128, 128, 128, 0.12); }
+.crumb-sep { color: var(--text-3); opacity: 0.5; }
 .loading-area { display: flex; justify-content: center; padding: 60px 0; }
 
-.file-list { display: flex; flex-direction: column; gap: 2px; }
-.file-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; cursor: default; transition: background 0.15s; }
-.file-row:hover { background: rgba(128,128,128,0.08); }
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+}
+.file-row { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; cursor: default; transition: background 0.15s; }
+.file-row:hover { background: rgba(128, 128, 128, 0.09); }
 .file-row.is-dir { cursor: pointer; }
-.file-icon { color: #888; display: flex; flex-shrink: 0; }
-.file-row.is-dir .file-icon { color: var(--n-primary-color); }
+.file-icon { color: var(--text-3); display: flex; flex-shrink: 0; }
+.file-row.is-dir .file-icon { color: var(--text-2); }
 .file-main { flex: 1; min-width: 0; }
-.file-name { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file-meta { font-size: 12px; color: #888; display: flex; gap: 12px; margin-top: 2px; }
+.file-name { font-size: 14px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 12px; color: var(--text-3); display: flex; gap: 12px; margin-top: 2px; }
 .file-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
 .acct-hint { font-size: 12px; color: #888; margin-bottom: 14px; line-height: 1.6; }

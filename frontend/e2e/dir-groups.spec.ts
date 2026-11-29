@@ -47,7 +47,7 @@ test('聚合选项卡全流程：创建→片库合并展示→编辑→删除',
   }
 
   // ── 设置页：创建聚合选项卡（前两个可见目录） ──
-  await page.goto('/setting')
+  await page.goto('/setting#local')
   await page.locator('.dir-item').first().waitFor({ timeout: 15000 })
   const visible = await liveVisibleDirs(page)
   test.skip(visible.length < 2, '需要至少两个可见目录')
@@ -83,7 +83,7 @@ test('聚合选项卡全流程：创建→片库合并展示→编辑→删除',
     .toBe(await expectedMerged(page))
 
   // ── 设置页：编辑改名 ──
-  await page.goto('/setting')
+  await page.goto('/setting#local')
   await page.locator('.group-section .group-item', { hasText: 'E2E聚合' }).locator('button', { hasText: '编辑' }).click()
   await page.locator('.group-section .n-input input').fill('E2E聚合改')
   await page.locator('.group-actions button', { hasText: '保存修改' }).click()

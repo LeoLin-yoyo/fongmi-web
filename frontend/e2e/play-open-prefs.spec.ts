@@ -12,7 +12,7 @@ const localSwitch = (page: Page) => page.locator('.pref-item', { hasText: '本�
 const vodSwitch = (page: Page) => page.locator('.pref-item', { hasText: '点播视频' }).locator('.n-switch')
 
 test('设置页两项开关默认全开、可独立切换并持久化', async ({ page }) => {
-  await page.goto('/setting')
+  await page.goto('/setting#playback')
   await expect(vodSwitch(page)).toHaveClass(/n-switch--active/, { timeout: 15000 })
   await expect(localSwitch(page)).toHaveClass(/n-switch--active/)
 

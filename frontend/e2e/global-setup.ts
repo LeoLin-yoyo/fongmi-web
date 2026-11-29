@@ -13,15 +13,22 @@ export default async function globalSetup(config: FullConfig) {
   let dirs: unknown
   let groups: unknown
   let system: any = null
+  let categories: unknown = null
   try {
     dirs = await (await fetch(`${base}/api/local/dirs`)).json()
     groups = await (await fetch(`${base}/api/local/groups`)).json()
     system = await (await fetch(`${base}/api/system/config`)).json()
+    categories = await (await fetch(`${base}/api/agg/categories`)).json()
   } catch (e: any) {
     throw new Error(`e2e 需要后端已运行于 ${base}（快照真实数据失败）：${e.message}`)
   }
   writeFileSync(
     SNAPSHOT_FILE,
-    JSON.stringify({ dirs, groups, system: { external_player_path: system?.data?.external_player_path ?? '' } }, null, 2),
+    JSON.stringify({
+      dirs,
+      groups,
+      system: { external_player_path: system?.data?.external_player_path ?? '' },
+      categories,
+    }, null, 2),
   )
 }

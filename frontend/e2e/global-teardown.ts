@@ -8,7 +8,7 @@ import { SNAPSHOT_FILE } from './global-setup'
 // 任何还原失败都抛错让整套 e2e 标记失败，避免静默吞掉用户数据丢失。
 export default async function globalTeardown(config: FullConfig) {
   const base = config.use?.baseURL || 'http://127.0.0.1:8000'
-  let snap: { dirs: any[]; groups: any[] }
+  let snap: { dirs: any[]; groups: any[]; categories?: any }
   try {
     snap = JSON.parse(readFileSync(SNAPSHOT_FILE, 'utf-8'))
   } catch {
@@ -67,8 +67,24 @@ export default async function globalTeardown(config: FullConfig) {
     errors.push(`系统设置还原失败: ${e.message}`)
   }
 
+  // 分类桶配置：全量替换回快照（e2e 可能新增/删除分类）
+  try {
+    const buckets: any[] = snap.categories?.buckets || []
+    if (buckets.length) {
+      await api('/api/agg/categories', {
+        method: 'PUT',
+        ...json({
+          order: snap.categories?.order || buckets.map((b: any) => b.name),
+          buckets: buckets.map((b: any) => ({ name: b.name, kws: b.kws, xkws: b.xkws })),
+        }),
+      })
+    }
+  } catch (e: any) {
+    errors.push(`分类配置还原失败: ${e.message}`)
+  }
+
   if (errors.length) {
     throw new Error(`[e2e-teardown] 真实数据还原失败，请手工检查：\n${errors.join('\n')}`)
   }
-  console.log('[e2e-teardown] 已按快照还原目录顺序/显示状态与聚合组')
+  console.log('[e2e-teardown] 已按快照还原目录顺序/显示状态、聚合组与分类配置')
 }

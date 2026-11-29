@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('设置页目录顺序可调整', async ({ page }) => {
-  await page.goto('/setting')
+  await page.goto('/setting#local')
   const items = page.locator('.dir-item')
   await expect(items.first()).toBeVisible({ timeout: 15000 })
   const paths = async () => await items.locator('.dir-path').allTextContents()

@@ -236,8 +236,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.play-page { padding: 20px; max-width: 1400px; margin: 0 auto; }
-.player-box { border-radius: 12px; overflow: hidden; background: #000; position: relative; }
+.play-page { padding: 20px var(--gutter) 48px; max-width: 1400px; margin: 0 auto; }
+.player-box { border-radius: var(--r-m); overflow: hidden; background: #000; border: 1px solid var(--line); position: relative; }
 /* 固定 16:9 视窗：封面/视频元数据未加载时高度不抖动，超高时按 74vh 限高并居中 */
 .video-wrapper {
   position: relative;
@@ -270,10 +270,10 @@ onBeforeUnmount(() => {
   display: flex; gap: 8px; align-items: center; z-index: 20; pointer-events: none;
 }
 .resolution-tag { font-size: 11px; color: #aaa; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; }
-.speed-tag { font-size: 11px; color: #0ae; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; }
+.speed-tag { font-size: 11px; color: var(--gold); background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; }
 .buffer-tag { font-size: 11px; color: #8f8; background: rgba(0,0,0,0.5); padding: 2px 8px; border-radius: 8px; margin-left: auto; }
-.proxy-toggle { font-size: 10px; color: #0ae; background: rgba(0,0,0,0.5); border: 1px solid rgba(0,170,238,0.4); padding: 1px 8px; border-radius: 8px; cursor: pointer; pointer-events: auto; line-height: 1.6; }
-.proxy-toggle:hover { background: rgba(0,170,238,0.2); }
+.proxy-toggle { font-size: 10px; color: rgba(255,255,255,0.85); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.24); padding: 1px 8px; border-radius: 8px; cursor: pointer; pointer-events: auto; line-height: 1.6; }
+.proxy-toggle:hover { background: rgba(255,255,255,0.16); }
 
 .buffering-indicator { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 10; }
 .buffering-spinner { width: 36px; height: 36px; border: 3px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }

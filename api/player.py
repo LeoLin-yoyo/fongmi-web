@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import tempfile
 import time
 from pathlib import Path
@@ -146,17 +147,40 @@ def _abs_url(url: str, base: str) -> str:
     return f"{parsed.scheme}://{parsed.netloc}{p}{url}"
 
 
+def _proxy_url(abs_url: str) -> str:
+    return f"/api/player/proxy/{quote(abs_url, safe='')}"
+
+
+# m3u8 标签里的 URI="..."：AES-128 密钥、fMP4 初始化段、备用音轨/字幕清单等。
+# 只重写普通行会漏掉这些，播放器会按代理路径的相对位置去请求 key.key / init.mp4，
+# 拿到 404 或 SPA 首页 → 解密/初始化失败 → 整条流黑屏（实测 360资源 即如此）。
+_TAG_URI_RE = re.compile(r'(URI=")([^"]+)(")')
+
+
+def _rewrite_tag_uris(line: str, playlist_url: str) -> str:
+    def repl(m: re.Match) -> str:
+        uri = m.group(2).strip()
+        if not uri or uri.startswith(("data:", "skd:", "/api/player/proxy/")):
+            return m.group(0)
+        return f"{m.group(1)}{_proxy_url(_abs_url(uri, playlist_url))}{m.group(3)}"
+
+    return _TAG_URI_RE.sub(repl, line)
+
+
 def _rewrite_m3u8(content: str, playlist_url: str) -> str:
-    """Rewrite all segment URIs in an m3u8 to proxy URLs."""
+    """Rewrite all segment URIs and tag URIs in an m3u8 to proxy URLs."""
     out = []
     for line in content.splitlines():
         s = line.strip()
-        if not s or s.startswith("#") or s.startswith("<"):
+        if not s or s.startswith("<"):
             out.append(line)
+            continue
+        if s.startswith("#"):
+            out.append(_rewrite_tag_uris(line, playlist_url))
             continue
         # Non-comment line = segment URI → rewrite to proxy URL
         abs_url = _abs_url(s, playlist_url)
-        proxy_url = f"/api/player/proxy/{quote(abs_url, safe='')}"
+        proxy_url = _proxy_url(abs_url)
         indent = line[:len(line) - len(line.lstrip())]
         out.append(f"{indent}{proxy_url}")
     return "\n".join(out)
