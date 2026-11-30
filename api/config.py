@@ -3,10 +3,11 @@ import ipaddress
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Request, Body
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, File, Form, Request, Body
 from sqlalchemy import select, update, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 import httpx
+from loguru import logger
 
 from pydantic import BaseModel
 from typing import List
@@ -148,9 +149,24 @@ async def list_configs(db: AsyncSession = Depends(get_db)):
     }
 
 
+async def _auto_agg_after_import() -> None:
+    """导入订阅后自动进入「聚合 → 优选 → 分类」流程（后台执行，不阻塞导入响应）。
+
+    新站点没有分类表缓存，必须抓一次分类表才能进分类桶；随后对新源做一轮
+    播放实测。用户也可以在管理中心「聚合中心」继续点重建/播放实测补齐。
+    """
+    try:
+        from aggregator.aggregate import aggregator
+        await aggregator.refresh_catalog(fetch_classes=True)
+        await aggregator.probe_sources(limit=12, samples=2)
+    except Exception as e:
+        logger.warning(f"导入后自动聚合/优选失败: {e}")
+
+
 @router.post("/import")
 async def import_config(
     request: Request,
+    background_tasks: BackgroundTasks,
     url: Optional[str] = Form(None),
     file: Optional[UploadFile] = File(None),
     json_str: Optional[str] = Form(None),
@@ -278,6 +294,7 @@ async def import_config(
         db.add(parse_entry)
 
     await db.commit()
+    background_tasks.add_task(_auto_agg_after_import)
 
     return {
         "code": 0,
@@ -289,7 +306,8 @@ async def import_config(
 
 
 @router.post("/import_batch")
-async def import_configs(body: BatchImportRequest, db: AsyncSession = Depends(get_db)):
+async def import_configs(body: BatchImportRequest, background_tasks: BackgroundTasks,
+                         db: AsyncSession = Depends(get_db)):
     """批量导入多个 URL，自动检测可用性，不可用的跳过"""
     results = []
     for url in body.urls:
@@ -419,6 +437,9 @@ async def import_configs(body: BatchImportRequest, db: AsyncSession = Depends(ge
         except Exception as e:
             results.append({"url": url, "status": "error", "detail": str(e)})
 
+    # 批量导入成功后只触发一次自动聚合/优选（避免每个 URL 各重建一次）
+    if any(r.get("status") == "success" for r in results):
+        background_tasks.add_task(_auto_agg_after_import)
     return {"code": 0, "results": results}
 
 

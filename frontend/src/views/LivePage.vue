@@ -4,7 +4,8 @@
       <div>
         <div class="eyebrow">直播</div>
         <h1 class="page-title">IPTV 电视直播</h1>
-        <p class="page-sub" v-if="sources.length">{{ sources.length }} 个直播源 · 选择频道即可播放</p>
+        <p class="page-sub" v-if="aggChannelCount">{{ aggChannelCount }} 个实测可用频道 · 按分组选择即可播放</p>
+        <p class="page-sub" v-else-if="sources.length">{{ sources.length }} 个直播源 · 选择频道即可播放</p>
         <p class="page-sub" v-else>还没有直播源，去「设置」导入直播订阅</p>
       </div>
     </header>
@@ -13,12 +14,12 @@
     <div v-if="sources.length" class="source-bar chip-row">
       <button
         v-for="(src, idx) in sources"
-        :key="idx"
-        :class="['chip', { active: currentSource === idx }]"
-        @click="switchSource(idx)"
+        :key="src.key ?? idx"
+        :class="['chip', { active: currentSource === src.key }]"
+        @click="switchSource(src.key)"
       >
         <span class="tag-name">{{ src.name }}</span>
-        <span v-if="loadingSource === idx" class="tag-loading"></span>
+        <span v-if="loadingSource === src.key" class="tag-loading"></span>
       </button>
     </div>
 
@@ -154,6 +155,7 @@ import { usePlayer } from '@/composables/usePlayer'
 const sources = ref<any[]>([])
 const channelsMap = ref<Record<number, any[]>>({})
 const currentSource = ref(0)
+const aggChannelCount = ref(0)
 const currentChannel = ref<any>(null)
 const currentLineIndex = ref(0)
 const isPlaying = ref(false)
@@ -256,6 +258,12 @@ function formatEpgTime(t: string): string {
 
 async function loadEpg() {
   if (epgFetched.value) return
+  // 聚合直播源没有 EPG
+  if (currentSource.value < 0) {
+    allEpgData.value = []
+    epgFetched.value = true
+    return
+  }
   epgLoading.value = true
   try {
     const { liveAPI } = await import('@/api/vod')
@@ -355,18 +363,43 @@ onMounted(async () => {
   loadFavorites()
   await loadSources()
   if (sources.value.length > 0) {
-    await loadChannels(0)
+    await switchSource(sources.value[0].key)
   }
 })
 
 async function loadSources() {
+  const list: any[] = []
+  // 聚合直播：只包含实测可播的频道与线路，作为默认源排最前
+  try {
+    const { liveAggAPI } = await import('@/api/liveAgg')
+    const agg: any = await liveAggAPI.channels()
+    const groups = (agg?.groups || [])
+      .filter((g: any) => g.count > 0)
+      .map((g: any) => ({
+        name: g.name,
+        channels: (g.channels || []).map((ch: any) => ({
+          name: ch.name,
+          urls: (ch.routes || []).map((r: any) => r.url),
+          headers: [],
+        })),
+      }))
+    if (groups.length) {
+      channelsMap.value[-1] = groups
+      aggChannelCount.value = agg?.counts?.channels || 0
+      list.push({ key: -1, name: `聚合直播（${aggChannelCount.value}）` })
+    }
+  } catch {
+    /* 聚合目录未生成时回退到配置直播源 */
+  }
   try {
     const { liveAPI } = await import('@/api/vod')
     const res = await liveAPI.groups()
-    sources.value = Array.isArray(res) ? res : []
+    const srcs = Array.isArray(res) ? res : []
+    srcs.forEach((s: any, i: number) => list.push({ ...s, key: i }))
   } catch (e: any) {
-    window.$message?.error('加载源列表失败')
+    if (!list.length) window.$message?.error('加载源列表失败')
   }
+  sources.value = list
 }
 
 async function switchSource(idx: number) {
@@ -385,6 +418,8 @@ async function switchSource(idx: number) {
 }
 
 async function loadChannels(idx: number) {
+  // 聚合直播源在 loadSources 时已就绪
+  if (idx < 0) return
   if (channelsMap.value[idx]) return
   loading.value = true
   loadingSource.value = idx

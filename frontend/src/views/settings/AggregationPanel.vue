@@ -38,6 +38,34 @@
       <div v-if="builtAt" class="agg-built">目录生成于 {{ builtAt }}</div>
     </PanelSection>
 
+    <PanelSection
+      title="直播聚合"
+      desc="导入订阅 → 合并频道 → 线路测活 → 分组（央视/卫视/港澳台/国际/其他）；使用端只展示实测可播的频道"
+    >
+      <template #actions>
+        <button class="btn btn-ghost btn-sm" :disabled="liveRefreshing" @click="doLiveRefresh">
+          {{ liveRefreshing ? '重建中…' : '重建直播目录' }}
+        </button>
+        <button class="btn btn-ghost btn-sm" :disabled="liveProbing" @click="doLiveProbe">
+          {{ liveProbing ? '测活中…' : '直播线路测活' }}
+        </button>
+      </template>
+      <div class="agg-stats live-stats">
+        <div class="agg-stat"><span class="num">{{ live.channels ?? '–' }}</span><span class="lbl">频道</span></div>
+        <div class="agg-stat"><span class="num">{{ live.routes ?? 0 }}</span><span class="lbl">候选线路</span></div>
+        <div class="agg-stat"><span class="num">{{ live.tested ?? 0 }}</span><span class="lbl">已测线路</span></div>
+        <div class="agg-stat"><span class="num ok">{{ live.ok ?? 0 }}</span><span class="lbl">可用线路</span></div>
+        <div class="agg-stat"><span class="num ok">{{ live.playable_channels ?? 0 }}</span><span class="lbl">可用频道</span></div>
+      </div>
+      <div v-if="live.groups" class="live-groups">
+        <span v-for="(n, g) in live.groups" :key="g" class="kw">{{ g }} {{ n }}</span>
+      </div>
+      <p class="cat-note">
+        <template v-if="live.built_at">目录生成于 {{ live.built_at }}。 </template>
+        测活可多次点击，直到「已测线路」覆盖全部候选；未通过测活的线路不会出现在直播页。
+      </p>
+    </PanelSection>
+
     <PanelSection title="分类桶" desc="按源站分类名归桶；列表顺序即匹配优先级（越靠前越优先）">
       <template #actions>
         <button class="btn btn-ghost btn-sm" @click="openCatModal()">新增分类</button>
@@ -195,6 +223,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NInput, NModal, useMessage } from 'naive-ui'
 import { aggAPI } from '@/api/agg'
+import { liveAggAPI } from '@/api/liveAgg'
 import PanelSection from './PanelSection.vue'
 
 const PAGE_SIZE = 20
@@ -216,6 +245,9 @@ const page = ref(1)
 const showCatModal = ref(false)
 const catSaving = ref(false)
 const catForm = reactive({ original: '', name: '', kwsText: '', xkwsText: '' })
+const live = ref<any>({})
+const liveRefreshing = ref(false)
+const liveProbing = ref(false)
 
 const originFilters = [
   { value: 'all', label: '全部' },
@@ -314,11 +346,54 @@ async function removeCategory(b: any) {
   }
 }
 
+async function loadLiveStatus() {
+  try {
+    const res: any = await liveAggAPI.status()
+    live.value = res?.counts || {}
+  } catch {
+    live.value = {}
+  }
+}
+
+async function doLiveRefresh() {
+  liveRefreshing.value = true
+  try {
+    const res: any = await liveAggAPI.refresh(true)
+    const c = res?.counts || {}
+    message.success(`直播目录已重建：${c.channels ?? 0} 个频道 / ${c.routes ?? 0} 条线路`)
+    await loadLiveStatus()
+  } catch {
+    message.error('重建直播目录失败，稍后再试')
+  } finally {
+    liveRefreshing.value = false
+  }
+}
+
+async function doLiveProbe() {
+  liveProbing.value = true
+  try {
+    const res: any = await liveAggAPI.probe(30, 12)
+    if (res?.skipped) {
+      message.info('所有候选线路都已有测活记录')
+    } else {
+      message.success(
+        `测活 ${res?.tested ?? 0} 条线路，${res?.ok ?? 0} 条可用；当前可用频道 ${res?.status?.playable_channels ?? 0} 个`,
+      )
+    }
+    await loadLiveStatus()
+  } catch (e: any) {
+    message.error(e?.response?.data?.detail || '直播线路测活失败')
+  } finally {
+    liveProbing.value = false
+  }
+}
+
 async function load() {
   loading.value = true
-  const [catalogRes, catsRes] = await Promise.allSettled([
+  const [catalogRes, catsRes, liveRes] = await Promise.allSettled([
     aggAPI.catalog(),
     aggAPI.categories(),
+    liveAggAPI.status(),
   ])
   if (catalogRes.status === 'fulfilled') {
     const res: any = catalogRes.value
@@ -332,6 +407,9 @@ async function load() {
   }
   if (catsRes.status === 'fulfilled') {
     categories.value = (catsRes.value as any)?.buckets || []
+  }
+  if (liveRes.status === 'fulfilled') {
+    live.value = (liveRes.value as any)?.counts || {}
   }
   loading.value = false
 }
@@ -635,8 +713,20 @@ onMounted(load)
   margin-top: 4px;
 }
 
+.live-stats {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.live-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
 @media (max-width: 900px) {
   .agg-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .live-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .filter-input { margin-left: 0; width: 100%; }
 }
 </style>

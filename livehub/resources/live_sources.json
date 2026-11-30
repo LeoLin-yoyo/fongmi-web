@@ -1,0 +1,152 @@
+[
+ {
+  "name": "epg-hk",
+  "url": "https://epg.pw/test_channels_hong_kong.m3u",
+  "cc": "hk"
+ },
+ {
+  "name": "epg-mo",
+  "url": "https://epg.pw/test_channels_macau.m3u",
+  "cc": "mo"
+ },
+ {
+  "name": "epg-tw",
+  "url": "https://epg.pw/test_channels_taiwan.m3u",
+  "cc": "tw"
+ },
+ {
+  "name": "epg-my",
+  "url": "https://epg.pw/test_channels_malaysia.m3u",
+  "cc": "my"
+ },
+ {
+  "name": "epg-sg",
+  "url": "https://epg.pw/test_channels_singapore.m3u",
+  "cc": "sg"
+ },
+ {
+  "name": "epg-test",
+  "url": "https://epg.pw/test_channels.m3u",
+  "cc": ""
+ },
+ {
+  "name": "fanmingming-ipv6",
+  "url": "https://live.fanmingming.cn/tv/m3u/ipv6.m3u",
+  "cc": ""
+ },
+ {
+  "name": "freetv-douyu",
+  "url": "https://live.freetv.top/douyuyqk.m3u",
+  "cc": ""
+ },
+ {
+  "name": "freetv-huya",
+  "url": "https://live.freetv.top/huyayqk.m3u",
+  "cc": ""
+ },
+ {
+  "name": "zbds-ipv4",
+  "url": "https://live.zbds.top/tv/iptv4.m3u",
+  "cc": ""
+ },
+ {
+  "name": "zbds-ipv4-txt",
+  "url": "https://live.zbds.top/tv/iptv4.txt",
+  "cc": ""
+ },
+ {
+  "name": "zbds-ipv6",
+  "url": "https://live.zbds.top/tv/iptv6.m3u",
+  "cc": ""
+ },
+ {
+  "name": "Guovin-ipv4",
+  "url": "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv4/result.m3u",
+  "cc": ""
+ },
+ {
+  "name": "Guovin-ipv6",
+  "url": "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv6/result.m3u",
+  "cc": ""
+ },
+ {
+  "name": "suxuang-ipv4",
+  "url": "https://raw.githubusercontent.com/suxuang/myIPTV/refs/heads/main/ipv4.m3u",
+  "cc": ""
+ },
+ {
+  "name": "PizazzGY",
+  "url": "https://raw.githubusercontent.com/PizazzGY/TV/master/output/user_result.m3u",
+  "cc": ""
+ },
+ {
+  "name": "YueChan",
+  "url": "https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u",
+  "cc": ""
+ },
+ {
+  "name": "BurningC4",
+  "url": "https://raw.githubusercontent.com/BurningC4/Chinese-IPTV/master/TV-IPV4.m3u",
+  "cc": ""
+ },
+ {
+  "name": "vamoschuck",
+  "url": "https://raw.githubusercontent.com/vamoschuck/TV/main/M3U",
+  "cc": ""
+ },
+ {
+  "name": "BigBigGrandG",
+  "url": "https://raw.githubusercontent.com/BigBigGrandG/IPTV-URL/release/Gather.m3u",
+  "cc": ""
+ },
+ {
+  "name": "Kimentanm",
+  "url": "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u",
+  "cc": ""
+ },
+ {
+  "name": "FreeTV-IPTV",
+  "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+  "cc": ""
+ },
+ {
+  "name": "jackTV",
+  "url": "https://php.946985.filegear-sg.me/jackTV.m3u",
+  "cc": ""
+ },
+ {
+  "name": "gongdian-bili",
+  "url": "https://gongdian.top/tv/Mursor/bililive.m3u",
+  "cc": ""
+ },
+ {
+  "name": "gongdian-yy",
+  "url": "https://gongdian.top/tv/Mursor/yylunbo.m3u",
+  "cc": ""
+ },
+ {
+  "name": "utako-jp",
+  "url": "https://web.utako.moe/jp.m3u",
+  "cc": "jp"
+ },
+ {
+  "name": "iptv-org-tw",
+  "url": "https://iptv-org.github.io/iptv/countries/tw.m3u",
+  "cc": "tw"
+ },
+ {
+  "name": "🐹云星日记",
+  "url": "http://itvbox.cc/tvbox/云星日记/1.m3u8",
+  "cc": ""
+ },
+ {
+  "name": "🐹分享者线路",
+  "url": "https://agit.ai/66666/mao/raw/branch/master/00/000.m3u8",
+  "cc": ""
+ },
+ {
+  "name": "💎不良帅线路",
+  "url": "https://notabug.org/qizhen15800/My9394/raw/master/ProfessionalEdition.m3u8",
+  "cc": ""
+ }
+]

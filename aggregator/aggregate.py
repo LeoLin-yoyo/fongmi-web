@@ -138,6 +138,15 @@ def _norm_name(name: str) -> str:
     return re.sub(r"[\s\W_]+", "", str(name or "")).lower()
 
 
+# 时效性/直播类条目不适合点播聚合：赛事结束即失效，表现为「点进去播不了」
+_LIVEISH_KWS = ("体育", "赛事", "直播", "足球", "篮球", "网球", "比分", "录像", "集锦")
+
+
+def _liveish(item: dict) -> bool:
+    tn = str(item.get("type_name") or "")
+    return any(k in tn for k in _LIVEISH_KWS)
+
+
 def _type_ok(item: dict, bucket: dict | None, exclude_only: bool = False) -> bool:
     """按分类名过滤；列表不返回 type_name 时无法判断，整批保留（同参考实现）。
 
@@ -283,12 +292,22 @@ class Aggregator:
         catalog = await self.get_catalog()
         limit = MAX_ALL_SRCS if bucket in ("", "全部") else MAX_BUCKET_SRCS
         bucket_def = self._bucket_def(catalog, bucket)
+
+        def usable(s: dict) -> bool:
+            """使用阶段只用实测可播的源；未测源可补充，已测不可播的直接剔除。
+
+            这是「不要出现播放不了」的硬约束：测过且可播率 <0.5 的源不再进列表。
+            """
+            rate = float(s.get("play_rate") or 0)
+            samples = int(s.get("play_samples") or 0)
+            return rate >= 0.5 or samples == 0
+
         if bucket in ("", "全部"):
             srcs = [s for s in cat.bucket_sources(catalog, bucket, limit * 2)
-                    if s.get("site_key")][:limit]
+                    if s.get("site_key") and usable(s)][:limit]
         else:
             pool = [s for s in cat.bucket_sources(catalog, bucket, limit * 4)
-                    if s.get("site_key")]
+                    if s.get("site_key") and usable(s)]
 
             def mode_of(s: dict) -> str:
                 return ((s.get("buckets") or {}).get(bucket) or {}).get("mode") or "all"
@@ -325,7 +344,8 @@ class Aggregator:
                 used_fallback = True
             raw_count = len(items)
             items = [it for it in items
-                     if _type_ok(it, bucket_def, exclude_only=mode_t and not used_fallback)]
+                     if not _liveish(it)
+                     and _type_ok(it, bucket_def, exclude_only=mode_t and not used_fallback)]
             return {"src": src, "items": items, "pagecount": pagecount,
                     "raw": raw_count, "sid": str(src.get("api") or "")}
 
@@ -571,6 +591,10 @@ class Aggregator:
             if s is not None:
                 s["play_rate"] = float(r.get("rate") or 0)
                 s["play_samples"] = int(r.get("n") or 0)
+        # 持久化目录：否则重启后 play_rate 回退到上次构建时的旧值，
+        # 「只用可播源」的过滤会失效
+        if rows:
+            cat.save_runtime("catalog", catalog)
         return {
             "tested": len(rows),
             "ok": sum(1 for r in rows if r.get("play_ok")),

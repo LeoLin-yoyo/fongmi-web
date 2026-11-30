@@ -55,6 +55,14 @@ test.describe('首页聚合浏览', () => {
   test('点卡片进详情并真实播放', async ({ page }) => {
     await openHome(page)
     await expect.poll(
+      async () => page.locator('.class-chips .chip').count(),
+      { timeout: 30000 },
+    ).toBeGreaterThanOrEqual(6)
+
+    // 先切到「电影」桶：分类过滤后不会混入体育/赛事等时效性条目，播放更稳
+    const movieChip = page.locator('.class-chips .chip', { hasText: '电影' })
+    await movieChip.click()
+    await expect.poll(
       async () => page.locator('.media-grid .media-card').count(),
       { timeout: 60000 },
     ).toBeGreaterThan(0)
