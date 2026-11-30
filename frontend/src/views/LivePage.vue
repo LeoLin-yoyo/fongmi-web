@@ -5,8 +5,7 @@
         <div class="eyebrow">直播</div>
         <h1 class="page-title">IPTV 电视直播</h1>
         <p class="page-sub" v-if="aggChannelCount">{{ aggChannelCount }} 个实测可用频道 · 按分组选择即可播放</p>
-        <p class="page-sub" v-else-if="sources.length">{{ sources.length }} 个直播源 · 选择频道即可播放</p>
-        <p class="page-sub" v-else>还没有直播源，去「设置」导入直播订阅</p>
+        <p class="page-sub" v-else>直播目录为空 · 请到「管理中心 → 聚合中心」重建并测活</p>
       </div>
     </header>
 
@@ -80,8 +79,8 @@
           </template>
 
           <div v-if="!flatChannels.length" class="no-channels">
-            <p v-if="!sources.length">暂无直播源，请先到「设置」导入直播订阅</p>
-            <p v-else>该源无频道数据，可在「设置」中更换直播源</p>
+            <p v-if="!sources.length">聚合直播目录为空：请到「管理中心 → 聚合中心」重建直播目录并执行线路测活</p>
+            <p v-else>暂无可用频道，可到管理中心重新测活后再试</p>
           </div>
           <div v-if="searchQuery && filteredChannels.length === 0 && flatChannels.length > 0" class="no-channels">
             <p>未找到匹配的频道</p>
@@ -169,7 +168,20 @@ const epgLoading = ref(false)
 const epgFetched = ref(false)
 const favoriteChannels = ref<string[]>([])
 
-const { videoRef, videoResolution, bufferPercent, isBuffering, downloadSpeed, initPlayer, setupVideoEvents, resetVideoInfo, useProxy } = usePlayer()
+const { videoRef, videoResolution, bufferPercent, isBuffering, downloadSpeed, initPlayer, setupVideoEvents, resetVideoInfo, useProxy, playErrorCallback } = usePlayer()
+let liveRetry = 0
+
+/** 直播播放失败：自动切下一条线路（最多 2 次），避免直接黑屏 */
+function onLiveError() {
+  const ch = currentChannel.value
+  if (!ch?.urls || ch.urls.length <= 1 || liveRetry >= 2) {
+    window.$message?.warning('该频道线路暂时不可用，稍后重试或换一个频道')
+    return
+  }
+  liveRetry += 1
+  switchLine()
+}
+playErrorCallback.value = onLiveError
 
 const currentUrl = computed(() => {
   const ch = currentChannel.value
@@ -326,6 +338,7 @@ function playChannel(ch: any) {
   resetVideoInfo()
   currentChannel.value = ch
   currentLineIndex.value = 0
+  liveRetry = 0
   isPlaying.value = true
   nextTick(() => {
     setupVideoEvents()
@@ -368,8 +381,9 @@ onMounted(async () => {
 })
 
 async function loadSources() {
-  const list: any[] = []
-  // 聚合直播：只包含实测可播的频道与线路，作为默认源排最前
+  // 使用端只暴露聚合优选后的直播目录：原始直播源（配置 lives / 直接导入）
+  // 只在管理中心管理，经过「聚合 → 线路测活 → 分类」后才会出现在这里。
+  // 否则会把 189 个未经验证的源原样列出，点到坏源就是「该源无频道数据」。
   try {
     const { liveAggAPI } = await import('@/api/liveAgg')
     const agg: any = await liveAggAPI.channels()
@@ -386,20 +400,13 @@ async function loadSources() {
     if (groups.length) {
       channelsMap.value[-1] = groups
       aggChannelCount.value = agg?.counts?.channels || 0
-      list.push({ key: -1, name: `聚合直播（${aggChannelCount.value}）` })
+      sources.value = [{ key: -1, name: `聚合直播（${aggChannelCount.value}）` }]
+    } else {
+      sources.value = []
     }
   } catch {
-    /* 聚合目录未生成时回退到配置直播源 */
+    sources.value = []
   }
-  try {
-    const { liveAPI } = await import('@/api/vod')
-    const res = await liveAPI.groups()
-    const srcs = Array.isArray(res) ? res : []
-    srcs.forEach((s: any, i: number) => list.push({ ...s, key: i }))
-  } catch (e: any) {
-    if (!list.length) window.$message?.error('加载源列表失败')
-  }
-  sources.value = list
 }
 
 async function switchSource(idx: number) {
