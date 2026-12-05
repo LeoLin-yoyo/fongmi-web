@@ -13,6 +13,7 @@
       <p class="login-sub">登录后继续你的观影进度</p>
       <n-form @submit.prevent="doLogin">
         <n-input
+          v-if="!passwordOnly"
           v-model:value="username"
           placeholder="账号"
           size="large"
@@ -41,7 +42,7 @@
           size="large"
           block
           :loading="loading"
-          :disabled="!username.trim() || !password"
+          :disabled="(!passwordOnly && !username.trim()) || !password"
           @click="doLogin"
         >
           登录
@@ -63,19 +64,21 @@ const username = ref('')
 const password = ref('')
 const loading = ref(false)
 const error = ref('')
+// 仅密码模式：data/auth.json 里没有账号时，登录页不显示账号输入框
+const passwordOnly = ref(false)
 
 async function doLogin() {
-  if (!username.value.trim() || !password.value) return
+  if ((!passwordOnly.value && !username.value.trim()) || !password.value) return
   loading.value = true
   error.value = ''
   try {
-    await authAPI.login(username.value.trim(), password.value)
+    await authAPI.login(passwordOnly.value ? '' : username.value.trim(), password.value)
     const redirect = new URLSearchParams(window.location.search).get('redirect')
     router.replace(redirect && redirect.startsWith('/') ? redirect : '/')
   } catch (e: any) {
     const status = e?.response?.status
     if (status === 429) error.value = e?.response?.data?.detail || '尝试过于频繁，请稍后重试'
-    else error.value = e?.response?.data?.detail || '账号或密码错误'
+    else error.value = e?.response?.data?.detail || (passwordOnly.value ? '密码错误' : '账号或密码错误')
   } finally {
     loading.value = false
   }
@@ -86,6 +89,7 @@ onMounted(async () => {
   try {
     const res: any = await authAPI.status()
     if (!res.data?.required || res.data?.authenticated) router.replace('/')
+    else passwordOnly.value = !res.data?.configured_username
   } catch { /* ignore */ }
 })
 </script>

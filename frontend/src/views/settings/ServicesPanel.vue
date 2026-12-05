@@ -58,7 +58,7 @@
       </div>
     </PanelSection>
 
-    <PanelSection title="登录管控" desc="开启后所有页面与接口都需要登录；账号密码保存在 data/auth.json，留空即关闭">
+    <PanelSection title="登录管控" desc="开启后所有页面与接口都需要登录；密码保存在 data/auth.json，密码留空即关闭。账号可留空，留空后登录页只要求输入密码">
       <div class="auth-status">
         <span class="tag" :class="authRequired ? 'tag-ok' : 'tag-mute'">
           {{ authRequired ? '已开启登录' : '未开启（无需登录）' }}
@@ -66,7 +66,7 @@
         <span v-if="authRequired && authUsername" class="auth-user">当前账号：{{ authUsername }}</span>
       </div>
       <div class="dir-form auth-form">
-        <n-input v-model:value="authUser" placeholder="账号（留空 = 关闭登录）" />
+        <n-input v-model:value="authUser" placeholder="账号（可留空，留空则只需密码）" />
         <n-input v-model:value="authPass" type="password" show-password-on="click" placeholder="密码" />
       </div>
       <div class="btn-row">
@@ -206,13 +206,14 @@ async function loadAuth() {
 
 async function saveAuth() {
   const u = authUser.value.trim()
-  if (!!u !== !!authPass.value) {
-    return message.warning('账号与密码必须同时填写，或同时留空以关闭登录')
+  const p = authPass.value
+  if (!p && u) {
+    return message.warning('密码留空将关闭登录，请同时清空账号')
   }
   savingAuth.value = true
   try {
-    await authAPI.setConfig(u, authPass.value)
-    message.success(u ? '登录管控已开启' : '登录管控已关闭')
+    await authAPI.setConfig(p ? u : '', p)
+    message.success(p ? '登录管控已开启' : '登录管控已关闭')
     await loadAuth()
   } catch (e: any) {
     message.error(e?.response?.data?.detail || '保存失败')

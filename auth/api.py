@@ -49,7 +49,8 @@ async def login(body: LoginRequest, request: Request, response: Response):
         raise HTTPException(429, f"尝试过于频繁，请 {remain} 秒后重试")
     if not core.verify_credentials(body.username, body.password):
         core.record_failure(ip)
-        raise HTTPException(401, "账号或密码错误")
+        _, cfg_user, _ = core.load_config()
+        raise HTTPException(401, "账号或密码错误" if cfg_user else "密码错误")
     core.clear_failures(ip)
     token = core.create_token(body.username.strip())
     _set_cookie(response, token, request)
@@ -81,7 +82,8 @@ async def set_config(body: ConfigRequest, request: Request):
         raise HTTPException(401, "请先登录后再修改登录配置")
     username = body.username.strip()
     password = body.password
-    if bool(username) != bool(password):
-        raise HTTPException(400, "账号与密码必须同时填写，或同时留空以关闭登录")
+    # 密码是唯一必需项：留空即关闭；只填账号不填密码视为误操作
+    if not password and username:
+        raise HTTPException(400, "密码留空将关闭登录，请同时清空账号")
     core.save_config(username, password)
-    return {"code": 0, "data": {"required": bool(username and password)}}
+    return {"code": 0, "data": {"required": bool(password)}}

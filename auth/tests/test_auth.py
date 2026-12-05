@@ -39,10 +39,20 @@ def test_disabled_when_file_missing():
     assert core.is_enabled() is False
 
 
-@pytest.mark.parametrize("u,p", [("", ""), ("admin", ""), ("", "pass"), ("  ", "pass")])
-def test_disabled_when_credentials_empty(u, p):
+@pytest.mark.parametrize("u,p", [("", ""), ("admin", ""), ("  ", "")])
+def test_disabled_when_password_empty(u, p):
     _write_auth(u, p)
     assert core.is_enabled() is False
+
+
+def test_enabled_password_only():
+    _write_auth("", "secret")
+    assert core.is_enabled() is True
+    assert core.load_config() == (True, "", "secret")
+    # 仅密码模式：账号字段被忽略
+    assert core.verify_credentials("", "secret") is True
+    assert core.verify_credentials("anyone", "secret") is True
+    assert core.verify_credentials("", "wrong") is False
 
 
 def test_enabled_with_both_fields():

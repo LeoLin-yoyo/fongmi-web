@@ -3,12 +3,13 @@
 配置文件 ``data/auth.json``::
 
     {
-      "username": "admin",
-      "password": "your-password"
+      "password": "your-password",
+      "username": "admin"          # 可选；留空则登录页只要密码
     }
 
-规则（严格按需求）：
-- 文件不存在，或 ``username`` / ``password`` 任一为空 → 认证关闭（保持原样，无需登录）
+规则：
+- 文件不存在，或 ``password`` 为空 → 认证关闭（保持原样，无需登录）
+- ``username`` 可选：留空时只校验密码（登录页不显示账号输入框）
 - 开启后：除登录接口与静态资源外，所有页面与接口都需要有效会话
 
 会话实现：
@@ -76,7 +77,8 @@ def load_config() -> tuple[bool, str, str]:
         raw = {}
     username = str(raw.get("username") or "").strip()
     password = str(raw.get("password") or "")
-    enabled = bool(username and password)
+    # 密码是唯一必需项；账号留空即「仅密码」模式
+    enabled = bool(password)
     _cfg_cache["mtime"] = st.st_mtime
     _cfg_cache["data"] = (enabled, username, password)
     return _cfg_cache["data"]
@@ -163,8 +165,11 @@ def verify_credentials(username: str, password: str) -> bool:
     enabled, cfg_user, cfg_pass = load_config()
     if not enabled:
         return False
-    u_ok = hmac.compare_digest(username or "", cfg_user)
     p_ok = hmac.compare_digest(password or "", cfg_pass)
+    if not cfg_user:
+        # 仅密码模式：不校验账号
+        return p_ok
+    u_ok = hmac.compare_digest(username or "", cfg_user)
     return u_ok and p_ok
 
 
