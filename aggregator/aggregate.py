@@ -324,6 +324,15 @@ class Aggregator:
                 srcs += typed[half:][:limit - len(srcs)]
             srcs = srcs[:limit]
 
+        if not srcs:
+            # 没有可用源（最常见：还没导入订阅，参考目录里的源都拿不到 site_key）。
+            # 直接返回空列表，否则 asyncio.wait([]) 会抛 "Set of Tasks/Futures is empty."
+            # 被 API 层转成 500，前端只能看到「聚合源暂时没有内容」。
+            body = {"list": [], "page": pg, "pagecount": 0, "limit": 0,
+                    "total": 0, "bucket": bucket or "全部", "sources": 0, "debug": []}
+            self._list_cache[cache_key] = (time.time(), body)
+            return body
+
         async def one(src: dict):
             spec = (src.get("buckets") or {}).get(bucket) if bucket not in ("", "全部") else None
             # mode=t：目录构建期已实测该源认 t=<tid>，拉到的就是该分类内容

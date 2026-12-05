@@ -217,6 +217,33 @@ class TestListBucket:
         assert "乙" not in names
 
 
+    def test_no_site_key_returns_empty_body(self, agg_db, monkeypatch):
+        """还没导入订阅时（参考源都拿不到 site_key），应返回空列表而不是 500。"""
+        agg = Aggregator()
+        api = "https://a.com/api.php/provide/vod"
+        catalog = {
+            "sources": {
+                api: {"api": api, "name": "A", "type": 1, "site_key": "",
+                      "play_rate": 0.0,
+                      "buckets": {"电影": {"tid": "1",
+                                        "q": "ac=videolist&t=1&pg={pg}",
+                                        "mode": "t"}}},
+            },
+            "buckets": [{"name": "电影", "srcs": [api]}],
+            "all_srcs": [api],
+        }
+
+        async def fake_catalog(refresh=False):
+            return catalog
+
+        monkeypatch.setattr(agg, "get_catalog", fake_catalog)
+        for bucket in ("电影", "全部"):
+            body = asyncio.run(agg.list_bucket(bucket, 1))
+            assert body["list"] == []
+            assert body["pagecount"] == 0
+            assert body["sources"] == 0
+
+
 class TestCategoryRules:
     """分类桶自定义：增删改、关键词规则、其它兜底保护。"""
 
