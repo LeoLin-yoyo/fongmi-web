@@ -232,12 +232,19 @@
     </div>
 
     <div v-else-if="!detail" class="loading-area">
-      <div class="skeleton-info">
-        <n-skeleton width="60%" :height="32" />
-        <n-skeleton width="40%" :height="20" style="margin-top:12px" />
-        <n-skeleton width="100%" :height="80" style="margin-top:16px" />
-      </div>
-      <n-skeleton width="100%" :height="200" style="margin-top:20px" />
+      <n-empty v-if="loadFailed" description="详情加载失败，换个源或稍后重试" style="padding: 64px 0">
+        <template #extra>
+          <n-button size="small" @click="router.back()">返回</n-button>
+        </template>
+      </n-empty>
+      <template v-else>
+        <div class="skeleton-info">
+          <n-skeleton width="60%" :height="32" />
+          <n-skeleton width="40%" :height="20" style="margin-top:12px" />
+          <n-skeleton width="100%" :height="80" style="margin-top:16px" />
+        </div>
+        <n-skeleton width="100%" :height="200" style="margin-top:20px" />
+      </template>
     </div>
   </div>
 </template>
@@ -281,6 +288,7 @@ const detail = ref<any>(null)
 const siteKey = ref('')
 const isKeep = ref(false)
 const loading = ref(false)
+const loadFailed = ref(false)
 const defaultPic = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140"><rect fill="%23333" width="100" height="140"/></svg>'
 const showSpeedMenu = ref(false)
 const showQualityMenu = ref(false)
@@ -359,11 +367,15 @@ function formatTime(t: number): string {
 
 async function loadDetail(ids: string) {
   loading.value = true
+  loadFailed.value = false
   try {
     const { vodAPI } = await import('@/api/vod')
     const res: any = await vodAPI.detail(siteKey.value, ids)
     if (res.list && res.list.length > 0) {
       detail.value = res.list[0]
+    } else {
+      // 上游返回空（站点 api 错、站点挂了、id 不存在）：不能一直转骨架屏
+      loadFailed.value = true
     }
     parseEpisodes()
     if (flags.value.length) {

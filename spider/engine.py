@@ -112,8 +112,9 @@ def _get_builtin_spider(api: str, ext: str):
 class _SpiderInstance:
     def __init__(self, spider_type, api, ext, jar):
         self.spider_type = spider_type
-        self.api = api
-        self.ext = ext
+        # 防御：配置里的 api/ext 可能带首尾空格（"…/vod " → "…/vod%20?ac=detail" 404）
+        self.api = api.strip() if isinstance(api, str) else api
+        self.ext = ext.strip() if isinstance(ext, str) else ext
         self.jar = jar
         self._runtime = None
         self._lock = threading.Lock()

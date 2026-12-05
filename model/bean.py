@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional, Union
 from datetime import datetime
 import json
@@ -26,6 +26,13 @@ class Site(BaseModel):
         if isinstance(self.ext, (dict, list)):
             return json.dumps(self.ext, ensure_ascii=False)
         return self.ext
+
+    @field_validator("api", "ext", mode="before")
+    @classmethod
+    def _strip_str(cls, v):
+        # 订阅配置里常见首尾空格（例如 api 末尾多一个空格），不清理会拼出
+        # ".../vod%20?ac=detail" 这种 URL，上游直接 404
+        return v.strip() if isinstance(v, str) else v
 
 
 class Parse(BaseModel):

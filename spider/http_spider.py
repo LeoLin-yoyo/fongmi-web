@@ -8,8 +8,9 @@ from spider.http_sync import http_get_sync
 
 class HttpSpider:
     def __init__(self, api_url: str, ext: str = ""):
-        self.api_url = api_url.rstrip("/").rstrip("?")
-        self.ext = ext
+        # strip 掉首尾空格：订阅里常写成 "https://x/api.php/provide/vod "
+        self.api_url = (api_url or "").strip().rstrip("/").rstrip("?")
+        self.ext = (ext or "").strip() if isinstance(ext, str) else ext
         self._headers = {"User-Agent": "okhttp/3.10.0"}
 
     def call(self, method: str, *args):
